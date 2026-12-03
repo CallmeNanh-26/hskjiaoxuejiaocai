@@ -144,6 +144,27 @@
     var inner = '<span class="hz">' + esc(o.w) + (py ? '<small>' + esc(py) + '</small>' : '') + '</span>' + (o.note ? '<span class="note">' + esc(o.note) + '</span>' : '') + (o.out ? '<span class="out">超纲 · beyond HSK1</span>' : '');
     return inList ? '<a class="rel" href="' + href(o.w) + '">' + inner + '</a>' : '<div class="rel">' + inner + '</div>';
   }
+  /* 近义词辨析：data/syn-deep.js 里的分组（核心区别、用法对比表、常见错误、课堂提示） */
+  function synGroups(word, w) {
+    var G = window.H1_SYN || [], out = [];
+    (w && w.syn || []).forEach(function (s) { G.forEach(function (g) { if (g.ws.indexOf(word) >= 0 && g.ws.indexOf(s.w) >= 0 && out.indexOf(g) < 0) out.push(g); }); });
+    return out;
+  }
+  function synDeep(word, w) {
+    var gs = synGroups(word, w); if (!gs.length) return '';
+    return '<h3>辨析 · 怎么区别？</h3><div class="bxs">' + gs.map(function (g) {
+      var names = g.rows.map(function (r) { return r.w.split(' · ').map(function (x) { return x === word ? '<b class="me">' + esc(x) + '</b>' : IDX[x] != null ? '<a href="' + href(x) + '">' + esc(x) + '</a>' : esc(x); }).join(' · '); });
+      return '<div class="bx"><div class="bx-h">' + names.join('<i>vs</i>') + '</div>' +
+        '<p class="bx-key">' + esc(g.key) + '</p><p class="bx-en">' + esc(g.en) + '</p>' +
+        '<div class="bx-t">' + g.rows.map(function (r) {
+          var mine = r.w.split(' · ').indexOf(word) >= 0;
+          return '<div class="bx-r' + (mine ? ' mine' : '') + '"><div class="bx-w">' + esc(r.w) + '</div><div class="bx-u">' + esc(r.use) + '</div><div class="bx-ex"><span class="zh">' + tokens(r.ex, word) + '</span><span class="py">' + esc(r.py) + '</span></div><button class="round" data-say="' + esc(r.ex.replace(/ /g, '').replace(/——/g, '。')) + '" title="朗读">' + ICON_PLAY + '</button></div>';
+        }).join('') + '</div>' +
+        (g.errs.length ? '<div class="bx-sub">学生容易说错</div><div class="errs">' + g.errs.map(function (e) { return '<div class="errrow"><div class="x"><i>✗</i><span>' + esc(e.x) + '</span></div><div class="v"><i>✓</i><span>' + esc(e.v) + '</span></div><p class="why">' + esc(e.why) + '</p></div>'; }).join('') + '</div>' : '') +
+        (g.tip ? '<p class="bx-tip"><b>课堂上这样讲</b>' + esc(g.tip) + '</p>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  window.H1synGroups = synGroups;
   function strokeCard(word) {
     var chars = word.split('').filter(function (c, i, a) { return STROKES[c] && a.indexOf(c) === i; });
     if (!chars.length) return '';
@@ -193,7 +214,7 @@
     if (!w) {
       h += '<div class="tabs"></div><div class="grid"><div class="stub-note"><b>这个词的教学内容还在准备中。</b><br>目前可以查看拼音、词性、英文简释、朗读和笔顺。完整内容（语音要点、例句、练习、教学建议、近反义词）会分批补充。</div>' + strokeCard(word) + '</div>';
     } else {
-      h += '<div class="tabs" id="tabs"><a data-to="s-phon">语音</a><a data-to="s-stroke">笔顺</a><a data-to="s-hz">汉字 · 文化</a><a data-to="s-ex">例句</a><a data-to="s-drill">练习</a><a data-to="s-bop">BOPPPS · 活动</a><a data-to="s-teach">提示 · 易错</a><a data-to="s-syn">近义 · 反义</a><span class="sp"></span>' +
+      h += '<div class="tabs" id="tabs"><a data-to="s-phon">语音</a><a data-to="s-stroke">笔顺</a><a data-to="s-hz">汉字 · 文化</a><a data-to="s-ex">例句</a><a data-to="s-drill">练习</a><a data-to="s-bop">BOPPPS · 活动</a><a data-to="s-teach">提示 · 易错</a><a data-to="s-syn">近义 · 辨析</a><span class="sp"></span>' +
         '<label class="tog"><input type="checkbox" id="togPy"' + (prefs.py ? ' checked' : '') + '>拼音</label><label class="tog"><input type="checkbox" id="togEn"' + (prefs.en ? ' checked' : '') + '>English</label></div>';
       h += '<div class="grid">';
 
@@ -241,6 +262,7 @@
       /* 近反义 */
       h += '<section class="card" id="s-syn"><header><h2>近义词 · 反义词</h2><span class="sub">Synonyms & antonyms</span></header>' +
         '<h3>近义词 / 易混词</h3>' + (w.syn.length ? '<div class="rels">' + w.syn.map(relCard).join('') + '</div>' : '<p class="none">HSK1 范围内没有常用的近义词。</p>') +
+        synDeep(word, w) +
         '<h3>反义词 / 对应词</h3>' + (w.ant.length ? '<div class="rels">' + w.ant.map(relCard).join('') + '</div>' : '<p class="none">这个词没有反义词。</p>') +
         (w.rel && w.rel.length ? '<h3>相关词（HSK1）</h3><div class="pills">' + w.rel.map(function (x) { return wordLink(x, 'pill'); }).join('') + '</div>' : '') + '</section>';
       h += '</div>';

@@ -29,6 +29,8 @@ Phát âm dùng giọng đọc tiếng Trung của trình duyệt (Chrome / Edge
 | `teach`, `err` | 教学提示 và 易错例子 (`x` sai, `v` đúng, `why`) |
 | `syn`, `ant`, `rel` | 同义词, 反义词, từ liên quan; `out: true` = ngoài phạm vi HSK1 |
 
+**Phân biệt từ cận nghĩa** (`data/syn-deep.js`, `window.H1_SYN`): 42 nhóm, mỗi nhóm có `ws` (các từ để tra), `key` (khác nhau cốt lõi), `en`, `rows` (mỗi từ: cách dùng + câu ví dụ có pinyin, chỉ dùng từ HSK1), `errs` (câu sai ✗ → câu đúng ✓ + lý do), `tip` (cách giảng trên lớp), `extra` (từ ngoài HSK1 được phép trong nhóm). Trang từ hiện khối “辨析 · 怎么区别？” cho mọi nhóm chứa cả từ đó và một từ trong `syn`; các cặp chỉ khác về văn phong với từ ngoài HSK1 (爸爸/父亲…) vẫn chỉ có ghi chú ngắn.
+
 ## Nguyên tắc nội dung
 - Ví dụ ngắn, một mệnh đề, chỉ dùng từ HSK1.
 - Lỗi thường gặp viết chung cho mọi học viên, không nhắm vào một tiếng mẹ đẻ cụ thể.
@@ -36,13 +38,17 @@ Phát âm dùng giọng đọc tiếng Trung của trình duyệt (Chrome / Edge
 
 ## Giỏ từ vựng · Slide · Bài tập (studio.js / studio.css)
 - **Giỏ từ**: nút “加入词汇篮” trên mỗi trang từ, hoặc nút 词汇篮 trên thanh đầu trang (thêm theo chữ hoặc số thứ tự, ví dụ `1-20`). Lưu trong localStorage `h1ref-cart`.
-- **Slide** (dựng ngay từ dữ liệu, không cần AI): bìa → 课堂导入 (lấy `bop.b` + hoạt động đầu tiên của tối đa 4 từ) → mỗi từ 2 trang (thẻ từ có 笔顺 ngay trên thẻ, chú thích ảnh có pinyin sinh tự động từ bảng HSK1; 搭配·例句) → tuỳ chọn “情境对话” do AI viết → trò chơi ôn tập: 看图说词, 选词填空, 翻译挑战, 读一读.
+- **Slide** (dựng ngay từ dữ liệu, không cần AI): bìa → 课堂导入 (lấy `bop.b` + hoạt động đầu tiên của tối đa 4 từ) → mỗi từ 2 trang (thẻ từ có 笔顺 ngay trên thẻ, chú thích ảnh có pinyin sinh tự động từ bảng HSK1; 搭配·例句) → tuỳ chọn “情境对话” do AI viết → trang 近义词辨析 → trò chơi ôn tập: 看图说词, 选词填空, 翻译挑战, 读一读.
   - Trò chơi có đáp án ẩn (`hide: true`): trình chiếu web bấm lần đầu hiện đáp án, lần sau sang trang; PPTX tách thành trang câu hỏi + trang đáp án. Không hiển thị số nét hay số thứ tự HSK.
-  - 5 mẫu, mỗi mẫu một bố cục riêng (`LAY.ink / shop / panel`; farm và diner dùng chung `LAY_OLD`):
+  - 7 mẫu, mỗi mẫu một bố cục riêng (`LAY.ink / shop / panel / note / mag`; farm và diner dùng chung `LAY_OLD`):
     - 朴物·新中式: giấy màu be, lá bạch quả vẽ mực, con dấu, chữ dọc;
     - 复古小铺: giấy kẻ ô, dải đen, vé đỏ, khung nét đứt;
     - 暖调面板: nền hoa văn thảm, bảng kem, cột danh sách từ bên trái, vòng tiến độ;
     - 秋日农场; 小餐馆.
+    - 童趣手账 (`LAY.note`, cho tiểu học): nền giấy kẻ dòng mép xé, dải giấy màu bên trái, sticker tự vẽ (mèo, gấu, thỏ, gà con, ngôi sao, mặt trời, hành tinh, tulip, dâu, cầu vồng, trái tim) có viền trắng, ảnh dán băng keo;
+    - 拼贴杂志 (`LAY.mag`, tiểu học – THCS): tiêu đề pinyin cỡ rất lớn, chồng giấy, sổ màu + bút chì + thước, ảnh viền vàng kiểu sticker, giấy note, huy hiệu “HSK”, chữ tiếng Anh giãn cách ở chân trang.
+    - Phần tử slide có thể xoay (`rot`, độ) và trong suốt (`alpha`), dùng cho cả web và PPTX.
+  - Trang “近义词辨析” (tuỳ chọn, mặc định bật): mỗi nhóm cận nghĩa có trong giỏ một trang: bảng cách dùng + ví dụ đọc được, 2 câu sai; bấm để hiện câu đúng. Ghi chú giáo viên có đủ lý do và mẹo giảng.
   - Toàn bộ bảng màu sinh từ **một màu chủ đạo** (`themeNow`): nền pastel gần màu đó, thẻ, khung ảnh, màu chữ; màu phụ `a2` là màu đối (xoay hue 150°).
   - Hoạ tiết (lá bạch quả, con dấu, vòng tiến độ, mũi tên) vẽ bằng canvas thành PNG trong suốt.
   - Trình chiếu trên web: nét chữ chạy trực tiếp (HanziWriter), nút 🔊 đọc to.

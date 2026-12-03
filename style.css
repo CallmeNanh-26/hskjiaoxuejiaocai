@@ -328,3 +328,31 @@ a.rel:hover { border-color: var(--ink); background: var(--card); }
   .shell { display: block; } main { padding: 0; } body { background: #fff; }
   .card, .hero { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
 }
+
+/* 近义词辨析 */
+.bxs { display: grid; gap: 16px; margin-bottom: 8px; }
+.bx { border: 1px solid var(--line); border-radius: 18px; background: var(--card); padding: 16px 18px; display: grid; gap: 10px; }
+.bx-h { font-family: var(--serif); font-size: 22px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.bx-h a { color: var(--ink); text-decoration: none; border-bottom: 2px solid var(--gold-soft); }
+.bx-h a:hover { border-color: var(--gold); }
+.bx-h .me { color: var(--terra); }
+.bx-h i { font-family: var(--sans); font-style: normal; font-size: 12px; font-weight: 700; color: var(--ink-3); letter-spacing: .08em; text-transform: uppercase; }
+.bx-key { margin: 0; line-height: 1.7; }
+.bx-en { margin: 0; color: var(--ink-2); font-size: 13.5px; font-style: italic; }
+.bx-t { display: grid; gap: 6px; }
+.bx-r { display: grid; grid-template-columns: minmax(70px, auto) minmax(120px, 1fr) minmax(180px, 1.6fr) 36px; gap: 12px; align-items: center; background: var(--paper); border-radius: 14px; padding: 8px 12px; }
+.bx-r.mine { background: var(--terra-soft); }
+.bx-w { font-family: var(--serif); font-size: 19px; font-weight: 600; white-space: nowrap; }
+.bx-u { font-size: 13.5px; color: var(--ink-2); line-height: 1.45; }
+.bx-ex { display: grid; }
+.bx-ex .zh { font-family: var(--serif); font-size: 18px; line-height: 1.5; }
+.bx-ex .py { color: var(--terra); font-size: 13px; font-family: var(--pinyin); }
+.hide-py .bx-ex .py { display: none; }
+.bx-sub { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--ink-3); margin-top: 4px; }
+.bx .errrow .x, .bx .errrow .v { font-size: 16px; }
+.bx-tip { margin: 0; background: var(--gold-soft); border-radius: 12px; padding: 10px 14px; font-size: 14px; line-height: 1.6; }
+.bx-tip b { display: block; font-size: 12px; color: var(--gold); letter-spacing: .06em; }
+@media (max-width: 640px) {
+  .bx-r { grid-template-columns: 1fr 36px; }
+  .bx-w { grid-column: 1; } .bx-u, .bx-ex { grid-column: 1 / -1; } .bx-r .round { grid-row: 1; grid-column: 2; }
+}
