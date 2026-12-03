@@ -214,11 +214,12 @@
     panel: { name: '暖调面板', sub: '奶油卡片 · 侧边词表 · 进度环', accent: '#c0643f' },
     farm: { name: '秋日农场', sub: '木框 · 落叶 · 南瓜', accent: '#e8792b' },
     diner: { name: '小餐馆', sub: '红白格桌布 · 挂单卡', accent: '#d8402f' },
-    note: { name: '童趣手账', sub: '横线本 · 贴纸 · 小动物（小学）', accent: '#f5a340' },
-    mag: { name: '拼贴杂志', sub: '大标题 · 便利贴 · 剪贴画（中小学）', accent: '#e8834e' }
+    board: { name: '黑板小课堂', sub: '黑板 · 彩色字块 · 小恐龙（小学）', accent: '#4f9a6b' },
+    pop: { name: '绿野童趣', sub: '亮色块 · 圆角卡片 · 贴纸（小学 / 初中）', accent: '#8cc63f' }
   };
+  if (deck.tpl === 'note') deck.tpl = 'pop'; if (deck.tpl === 'mag') deck.tpl = 'board';
   if (!STYLES[deck.tpl]) deck.tpl = 'ink';
-  var SWATCHES = ['#f5a340', '#e8834e', '#a8936b', '#c0643f', '#c8382e', '#e08a3c', '#d08aa0', '#9b7bb0', '#5f87a8', '#6f9a7e', '#3f5d52'];
+  var SWATCHES = ['#4f9a6b', '#8cc63f', '#f5a340', '#a8936b', '#c0643f', '#c8382e', '#e08a3c', '#d08aa0', '#9b7bb0', '#5f87a8', '#6f9a7e', '#3f5d52'];
 
   /* --- 颜色工具 --- */
   function hexRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
@@ -247,8 +248,8 @@
     t.a2 = fromHsl(hsl[0] + 150, Math.min(0.32, hsl[1] * 0.55 + 0.1), 0.44); t.a2soft = mix(t.a2, '#ffffff', 0.8); t.a2dark = mix(t.a2, '#1d1a17', 0.45);
     t.seal = '#b23a2a';
     t.pop = fromHsl(hsl[0] + 180, 0.62, 0.5); t.popSoft = mix(t.pop, '#ffffff', 0.84);
-    t.sun = '#f6c544'; t.sticky = '#ffe99b'; t.red = '#e8665a';
-    t.tag = { ink: t.ink, shop: t.ink, panel: t.accent, farm: t.frame, diner: t.accent, note: t.pop, mag: t.accent }[k];
+    t.hot = fromHsl(hsl[0] - 70, 0.85, 0.58); t.sky = fromHsl(hsl[0] + 65, 0.55, 0.87); t.sun = '#f6c544'; t.sticky = '#ffe99b'; t.red = '#e8665a';
+    t.tag = { ink: t.ink, shop: t.ink, panel: t.accent, farm: t.frame, diner: t.accent, board: '#fde7a6', pop: t.hot }[k];
     t.tagInk = onColor(t.tag);
     t.onA = onColor(a);
     return t;
@@ -259,7 +260,7 @@
   function canvas(w, h) { var c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; }
   function background(th) {
     var k = th.key + th.accent; if (bgCache[k]) return bgCache[k];
-    var S = 160, W = 10 * S, H = 5.625 * S, cv = canvas(W, H), g = cv.getContext('2d'), i, x, y;
+    var S = 160, W = 10 * S, H = 5.625 * S, cv = canvas(W, H), g = cv.getContext('2d'), i, k, x, y;
     g.fillStyle = th.bg; g.fillRect(0, 0, W, H);
     var rnd = seeded(7);
     if (th.key === 'ink') {
@@ -292,43 +293,33 @@
       pumpkin(g, S * 9.35, S * 5.25, S * 0.26, th.accent, th.a2); pumpkin(g, S * 8.95, S * 5.36, S * 0.17, mix(th.accent, '#e0b040', 0.5), th.a2);
       g.lineWidth = S * 0.09; g.strokeStyle = th.frame; rrect(g, S * 0.07, S * 0.07, W - S * 0.14, H - S * 0.14, S * 0.22); g.stroke();
       g.lineWidth = S * 0.018; g.strokeStyle = mix(th.frame, '#ffffff', 0.45); rrect(g, S * 0.14, S * 0.14, W - S * 0.28, H - S * 0.28, S * 0.17); g.stroke();
-    } else if (th.key === 'note') {
-      /* 童趣手账：彩色底 + 撕边横线纸 + 左边一条撕开的彩纸 */
-      g.fillStyle = th.tile; g.fillRect(0, 0, W, H);
-      for (i = 0; i < 90; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.12 + rnd() * 0.2) + ')'; g.beginPath(); g.arc(rnd() * W, rnd() * H, S * (0.015 + rnd() * 0.03), 0, 7); g.fill(); }
-      var paperC = mix(th.card, '#fffbea', 0.6);
-      g.save(); g.shadowColor = 'rgba(80,50,20,.28)'; g.shadowBlur = S * 0.12; g.shadowOffsetY = S * 0.04;
-      tornRect(g, S * 0.3, S * 0.26, W - S * 0.6, H - S * 0.5, S * 0.03, seeded(3)); g.fillStyle = paperC; g.fill(); g.restore();
-      g.save(); tornRect(g, S * 0.3, S * 0.26, W - S * 0.6, H - S * 0.5, S * 0.03, seeded(3)); g.clip();
-      g.strokeStyle = mix(th.accent, '#ffffff', 0.72); g.lineWidth = S * 0.012;
-      for (y = S * 0.72; y < H - S * 0.3; y += S * 0.32) { g.beginPath(); g.moveTo(S * 0.3, y); g.lineTo(W - S * 0.3, y); g.stroke(); }
-      g.strokeStyle = mix('#ef8f8f', paperC, 0.35); g.lineWidth = S * 0.014; [S * 1.28, S * 1.32].forEach(function (lx) { g.beginPath(); g.moveTo(lx, S * 0.26); g.lineTo(lx, H - S * 0.24); g.stroke(); });
-      g.restore();
-      g.save(); g.shadowColor = 'rgba(80,50,20,.22)'; g.shadowBlur = S * 0.06; g.shadowOffsetX = S * 0.02;
-      g.fillStyle = th.accent; g.beginPath(); g.moveTo(0, 0); g.lineTo(S * 1.05, 0);
-      for (y = 0; y <= H; y += S * 0.09) g.lineTo(S * (0.98 + 0.06 * Math.sin(y / S * 5) + rnd() * 0.07), y);
-      g.lineTo(0, H); g.closePath(); g.fill(); g.restore();
-      g.globalAlpha = 0.18; g.fillStyle = '#ffffff'; for (i = 0; i < 40; i++) { g.fillRect(rnd() * S * 0.9, rnd() * H, S * 0.02, S * 0.02); } g.globalAlpha = 1;
-    } else if (th.key === 'mag') {
-      /* 拼贴杂志：米白桌面 + 斜放的彩色本子、尺子 + 叠起来的纸 + 铅笔 */
-      g.fillStyle = mix(th.accent, '#ffffff', 0.93); g.fillRect(0, 0, W, H);
-      for (i = 0; i < 20000; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(60,40,20,.035)' : 'rgba(255,255,255,.4)'; g.fillRect(rnd() * W, rnd() * H, 1.4, 1.4); }
-      var sh = function () { g.shadowColor = 'rgba(70,45,20,.25)'; g.shadowBlur = S * 0.1; g.shadowOffsetY = S * 0.04; };
-      g.save(); g.translate(S * 1.25, S * 4.25); g.rotate(-0.24); sh(); g.fillStyle = th.accent; rrect(g, -S * 1.6, -S * 2.0, S * 3.2, S * 4.0, S * 0.08); g.fill();
-      g.shadowColor = 'transparent'; g.fillStyle = 'rgba(255,255,255,.88)'; g.font = '900 ' + (S * 1.15) + 'px "Segoe UI Black","Arial Black",sans-serif'; g.textBaseline = 'top'; g.fillText('HSK', -S * 1.25, -S * 1.75);
-      g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '600 ' + (S * 0.16) + 'px "Segoe UI",sans-serif'; g.fillText('c h i n e s e   v o c a b u l a r y', -S * 1.2, S * 1.6); g.restore();
-      g.save(); g.translate(S * 8.95, S * 5.05); g.rotate(1.45); sh(); g.fillStyle = '#cfd3d6'; g.fillRect(-S * 0.85, -S * 0.25, S * 1.7, S * 0.5); g.shadowColor = 'transparent';
-      g.strokeStyle = '#6d7377'; g.lineWidth = S * 0.01; for (i = 0; i < 34; i++) { x = -S * 0.8 + i * S * 0.05; g.beginPath(); g.moveTo(x, -S * 0.25); g.lineTo(x, -S * 0.25 + S * (i % 10 === 0 ? 0.2 : i % 5 === 0 ? 0.14 : 0.08)); g.stroke(); } g.restore();
-      var sheet = mix(th.card, '#fffdf6', 0.7);
-      [[0.045, '#f4f0e8'], [-0.03, '#faf7f0']].forEach(function (b) { g.save(); g.translate(S * 5.35, S * 3.05); g.rotate(b[0]); sh(); g.fillStyle = b[1]; g.fillRect(-S * 4.0, -S * 2.1, S * 8.0, S * 4.2); g.restore(); });
-      [[S * 1.55, th.accent], [S * 1.85, th.pop], [S * 2.15, th.sun], [S * 2.45, mix(th.accent, '#ffffff', 0.5)]].forEach(function (t) { g.fillStyle = t[1]; g.fillRect(t[0], S * 0.86, S * 0.26, S * 0.16); });
-      g.save(); sh(); g.fillStyle = sheet; g.fillRect(S * 1.35, S * 0.95, S * 8.0, S * 4.2); g.restore();
-      g.strokeStyle = 'rgba(120,110,100,.35)'; g.lineWidth = S * 0.008; g.strokeRect(S * 1.5, S * 1.1, S * 7.7, S * 3.9);
-      g.strokeStyle = mix(th.accent, '#ffffff', 0.85); g.lineWidth = S * 0.008; for (y = S * 1.45; y < S * 4.95; y += S * 0.3) { g.beginPath(); g.moveTo(S * 1.6, y); g.lineTo(S * 9.1, y); g.stroke(); }
-      g.save(); g.translate(S * 1.9, S * 5.08); g.rotate(0.2); sh(); g.fillStyle = '#8d9599'; g.fillRect(-S * 1.7, -S * 0.07, S * 3.0, S * 0.14);
-      g.shadowColor = 'transparent'; g.fillStyle = '#6f777b'; g.fillRect(-S * 1.7, -S * 0.07, S * 3.0, S * 0.035); g.fillStyle = '#e9d2b0';
-      g.beginPath(); g.moveTo(S * 1.3, -S * 0.07); g.lineTo(S * 1.62, 0); g.lineTo(S * 1.3, S * 0.07); g.fill(); g.fillStyle = '#3a3a3a'; g.beginPath(); g.moveTo(S * 1.53, -S * 0.02); g.lineTo(S * 1.62, 0); g.lineTo(S * 1.53, S * 0.02); g.fill();
-      g.fillStyle = '#c9c9c9'; g.fillRect(-S * 1.84, -S * 0.07, S * 0.14, S * 0.14); g.restore();
+    } else if (th.key === 'board') {
+      /* 黑板小课堂：天蓝圆点底 + 黑板框 + 奶油色板面 + 木头粉笔槽 + 云朵 */
+      g.fillStyle = th.sky; g.fillRect(0, 0, W, H);
+      g.fillStyle = 'rgba(255,255,255,.55)'; for (y = S * 0.1, k = 0; y < H; y += S * 0.28, k++) for (x = (k % 2) * S * 0.14 + S * 0.07; x < W; x += S * 0.28) { g.beginPath(); g.arc(x, y, S * 0.022, 0, 7); g.fill(); }
+      var fx = S * 0.22, fy = S * 0.14, fw = W - S * 0.44, fh = S * 5.06, ln = '#3c3c3c';
+      g.save(); g.shadowColor = 'rgba(30,40,30,.25)'; g.shadowBlur = S * 0.08; g.shadowOffsetY = S * 0.03; g.fillStyle = th.accent; rrect(g, fx, fy, fw, fh, S * 0.22); g.fill(); g.restore();
+      g.lineWidth = S * 0.018; g.strokeStyle = ln; rrect(g, fx, fy, fw, fh, S * 0.22); g.stroke();
+      g.fillStyle = '#fbf7ec'; rrect(g, fx + S * 0.14, fy + S * 0.14, fw - S * 0.28, fh - S * 0.28, S * 0.12); g.fill(); g.stroke();
+      [[fx + S * 0.38, fy + S * 0.36], [fx + fw - S * 0.38, fy + S * 0.36]].forEach(function (p) { g.fillStyle = '#f29a9a'; g.beginPath(); g.arc(p[0], p[1], S * 0.085, 0, 7); g.fill(); g.lineWidth = S * 0.014; g.stroke(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(p[0] - S * 0.025, p[1] - S * 0.025, S * 0.022, 0, 7); g.fill(); });
+      g.fillStyle = '#d9a066'; rrect(g, S * 0.08, S * 5.1, W - S * 0.16, S * 0.3, S * 0.07); g.fill(); g.lineWidth = S * 0.016; g.stroke();
+      g.fillStyle = '#c48a52'; g.fillRect(S * 0.12, S * 5.31, W - S * 0.24, S * 0.06);
+      [[S * 7.55, '#ffffff'], [S * 8.4, '#f7c6c6']].forEach(function (c) { g.fillStyle = c[1]; rrect(g, c[0], S * 4.98, S * 0.72, S * 0.13, S * 0.065); g.fill(); g.lineWidth = S * 0.012; g.stroke(); });
+      g.fillStyle = mix(th.accent, '#ffffff', 0.45); rrect(g, S * 0.6, S * 4.95, S * 0.95, S * 0.16, S * 0.04); g.fill(); g.stroke();
+      g.fillStyle = mix(th.accent, '#ffffff', 0.75); rrect(g, S * 0.6, S * 4.83, S * 0.95, S * 0.13, S * 0.04); g.fill(); g.stroke();
+      var cloud = function (cx, cy, r) { g.fillStyle = '#ffffff'; g.lineWidth = S * 0.016; g.beginPath(); g.arc(cx - r * 0.9, cy + r * 0.15, r * 0.6, Math.PI * 0.5, Math.PI * 1.5); g.arc(cx - r * 0.25, cy - r * 0.3, r * 0.75, Math.PI, Math.PI * 1.9); g.arc(cx + r * 0.6, cy + r * 0.05, r * 0.65, Math.PI * 1.3, Math.PI * 0.5); g.closePath(); g.fill(); g.stroke(); };
+      cloud(S * 0.55, S * 1.35, S * 0.32); cloud(S * 9.45, S * 4.25, S * 0.3);
+    } else if (th.key === 'pop') {
+      /* 绿野童趣：亮色底 + 黄色色块 + 奶油大卡片 + 小圆点、星星、闪电 */
+      g.fillStyle = th.accent; g.fillRect(0, 0, W, H);
+      g.fillStyle = th.sun; [[0, 0, 1.35], [W / S, H / S, 1.2], [W / S - 0.2, -0.3, 0.75]].forEach(function (b) { g.beginPath(); g.arc(b[0] * S, b[1] * S, b[2] * S, 0, 7); g.fill(); });
+      g.save(); g.shadowColor = 'rgba(40,60,20,.25)'; g.shadowBlur = S * 0.1; g.shadowOffsetY = S * 0.04; g.fillStyle = '#fffdf3'; rrect(g, S * 0.32, S * 0.3, W - S * 0.64, H - S * 0.6, S * 0.32); g.fill(); g.restore();
+      g.save(); rrect(g, S * 0.32, S * 0.3, W - S * 0.64, H - S * 0.6, S * 0.32); g.clip(); g.fillStyle = mix(th.sun, '#ffffff', 0.55);
+      g.beginPath(); g.ellipse(S * 0.32, S * 0.3, S * 0.75, S * 0.55, 0.3, 0, 7); g.fill(); g.beginPath(); g.ellipse(W - S * 0.32, H - S * 0.3, S * 0.9, S * 0.5, -0.3, 0, 7); g.fill(); g.restore();
+      [[0.16, 2.6, th.hot], [9.84, 1.6, '#ffffff'], [9.82, 3.9, th.hot], [0.18, 4.5, '#ffffff']].forEach(function (d) { g.fillStyle = d[2]; g.beginPath(); g.arc(d[0] * S, d[1] * S, S * 0.07, 0, 7); g.fill(); });
+      g.fillStyle = th.hot; g.beginPath(); g.arc(S * 9.55, S * 0.55, S * 0.12, 0, 7); g.fill(); g.strokeStyle = th.sun; g.lineWidth = S * 0.04; g.beginPath(); g.arc(S * 9.55, S * 0.55, S * 0.18, 0, 7); g.stroke();
+      g.fillStyle = '#ffffff'; starPath(g, S * 4.6, S * 0.16, S * 0.12, S * 0.05, 4); g.fill(); starPath(g, S * 0.22, S * 1.2, S * 0.1, S * 0.04, 4); g.fill(); starPath(g, S * 6.3, H - S * 0.14, S * 0.1, S * 0.04, 4); g.fill();
+      g.fillStyle = th.hot; g.beginPath(); g.moveTo(S * 9.78, S * 2.55); g.lineTo(S * 9.66, S * 2.8); g.lineTo(S * 9.76, S * 2.8); g.lineTo(S * 9.68, S * 3.05); g.lineTo(S * 9.86, S * 2.74); g.lineTo(S * 9.76, S * 2.74); g.closePath(); g.fill();
     } else {
       g.fillStyle = th.paper; for (x = 0; x < W; x += S * 0.5) g.fillRect(x, 0, S * 0.25, H);
       var c2 = S * 0.28, y1 = S * 5.0;
@@ -453,7 +444,7 @@
   /* --- 元素 --- */
   function R(x, y, w, h, o) { return Object.assign({ t: 'rect', x: x, y: y, w: w, h: h }, o); }
   function T(x, y, w, h, runs, o) { return Object.assign({ t: 'text', x: x, y: y, w: w, h: h, runs: typeof runs === 'string' ? [{ text: runs }] : runs }, o); }
-  var FONT = { kai: ['var(--kai)', 'KaiTi'], zh: ['var(--sans)', 'Microsoft YaHei'], py: ['var(--sans)', 'Segoe UI'], pyb: ["'Segoe UI Black','Arial Black','Segoe UI',var(--sans)", 'Segoe UI Black'] };
+  var FONT = { kai: ["'Noto Serif','Cambria',var(--kai)", 'KaiTi'], zh: ["'Noto Serif','Cambria','SimSun','Songti SC','STSong',serif", 'SimSun'], py: ['var(--pinyin)', 'Cambria'], pyb: ["'Segoe UI Black','Arial Black','Segoe UI',var(--sans)", 'Segoe UI Black'] };
   function textW(s, pt, ls) { var w = 0; for (var i = 0; i < s.length; i++) w += /[　-鿿＀-￯]/.test(s[i]) ? 1 : 0.58; return w * pt / 72 + (ls || 0) * s.length / 72; }
   function caps(x, y, w, h, text, th, o) { return T(x, y, w, h, text, Object.assign({ size: 8, bold: true, color: th.ink2, font: 'py', ls: 1.6, valign: 'middle' }, o)); }
   function pill(els, x, y, text, o) {
@@ -547,11 +538,10 @@
       if (!o.noband) els.push(R(x, y, w, 0.09, { fill: th.accent, r: 0.03 }));
     } else if (th.key === 'ink') {
       els.push(R(x, y, w, h, { fill: o.fill || th.tile2, r: 0.22 }));
-    } else if (th.key === 'note') {
-      els.push(R(x, y, w, h, { fill: o.fill || '#ffffff', r: 0.16, shadow: true }));
-      if (!o.notape && w > 2 && h > 1.5) els.push(R(x + w / 2 - 0.45, y - 0.12, 0.9, 0.26, { fill: th.pop, alpha: 0.45, rot: -3 }));
-    } else if (th.key === 'mag') {
-      els.push(R(x, y, w, h, { fill: o.fill || '#fffdf7', line: mix(th.accent, '#ffffff', 0.6), lw: 1, r: 0.06, shadow: true }));
+    } else if (th.key === 'board') {
+      els.push(R(x, y, w, h, { fill: o.fill || '#ffffff', line: LINE, lw: 1.3, r: 0.14 }));
+    } else if (th.key === 'pop') {
+      els.push(R(x, y, w, h, { fill: o.fill || '#ffffff', line: th.accent, lw: 2, r: 0.22 }));
     } else if (th.key === 'shop') {
       els.push(R(x, y, w, h, { fill: o.fill || th.card, line: th.a2, lw: 1.5, r: 0.06 }));
     } else {
@@ -561,8 +551,8 @@
   function tagEl(els, th, text, x, y) {
     x = x == null ? 0.5 : x; y = y == null ? 0.58 : y;
     var w = textW(text, 14) + 0.5;
-    els.push(R(x, y, w, 0.42, { fill: th.tag, r: th.key === 'shop' ? 0.04 : th.key === 'farm' || th.key === 'diner' ? 0.1 : 0.21 }));
-    els.push(T(x, y, w, 0.42, text, { size: 14, color: th.tagInk, bold: true, align: 'center', valign: 'middle', font: 'zh' }));
+    els.push(R(x, y, w, 0.42, { fill: th.tag, line: th.key === 'board' ? LINE : null, lw: 1.3, r: th.key === 'shop' ? 0.04 : th.key === 'farm' || th.key === 'diner' ? 0.1 : 0.21 }));
+    els.push(T(x, y, w, 0.42, text, { size: 15, color: th.tagInk, bold: true, align: 'center', valign: 'middle', font: 'kai' }));
     return x + w;
   }
 
@@ -931,166 +921,165 @@
     else { e.push(R(x, y, w, h, { fill: th.tile2, rot: rot })); e.push(T(x, y, w, h, I.w, { size: Math.min(60, h * 40), color: '#ffffff', font: 'kai', align: 'center', valign: 'middle', rot: rot })); }
   }
   function credit(e, I, th, x, y, w) { if (I.img) e.push(T(x, y, w, 0.18, '图：' + I.img.by + ' · ' + I.img.lic, { size: 5.5, color: th.ink2, align: 'center', valign: 'middle', font: 'py' })); }
-  function spacedCaps(s, n) { s = String(s || '').split(/[;,(（]/)[0].trim().toUpperCase().slice(0, n || 18); return s.split(' ').map(function (w) { return w.split('').join(' '); }).join('     '); }
+  function spacedCaps(s, n) { s = String(s || '').split(/[;,(（]/)[0].trim().toUpperCase().slice(0, n || 18); return s.split(' ').map(function (w) { return w.split('').join(' '); }).join('   '); }
   var ANIMALS = [['cat', '#f6c544'], ['bear', '#c98b5b'], ['bunny', '#f3eee8'], ['chick', '#ffd84d']];
   function animal(i, x, y, s) { var a = ANIMALS[((i % 4) + 4) % 4]; return D(x, y, s, s, 'an-' + a[0], paintAnimal(a[0], a[1])); }
 
-  /* ---------- 童趣手账（小学）：彩纸底、横线本、贴纸、小动物、胶带 ---------- */
-  LAY.note = {
+  /* ---------- 小学 / 初中风格共用：字块、贴纸人物（img/stickers，透明 PNG） ---------- */
+  var LINE = '#3c3c3c', TILES = ['#f9c9c9', '#fde7a6', '#bfe0f5', '#cfe9c7'];
+  var STK = { dino: ['dino', 600, 640], hanfu: ['kids-hanfu', 900, 707], highfive: ['kids-highfive', 900, 724], walk: ['kids-walk', 1000, 622] };
+  function stk(name, x, y, w, rot) { var a = STK[name]; return { t: 'img', sticker: true, x: x, y: y, w: w, h: w * a[2] / a[1], src: 'img/stickers/' + a[0] + '.png', rot: rot || 0 }; }
+  /* 一个字一块彩色方块（像黑板上的字卡），方块里是笔顺动画；cx = 中心 */
+  function charTiles(e, th, chars, cx, y, maxS, o) {
+    o = o || {}; var n = chars.length, gap = o.gap || 0.18, s = Math.min(maxS, ((o.w || 8) - (n - 1) * gap) / n), tot = n * s + (n - 1) * gap, x0 = cx - tot / 2, rots = [-4, 3, -2, 4, -3, 2, -4];
+    chars.forEach(function (c, k) {
+      var x = x0 + k * (s + gap), r = o.flat ? 0 : rots[k % 7], fill = o.fill || TILES[(k + (o.off || 0)) % 4];
+      e.push(R(x, y, s, s, { fill: fill, line: o.line || LINE, lw: o.lw || 1.6, r: o.r || 0.12, rot: r, shadow: !!o.shadow }));
+      if (o.stroke && STROKES[c] && deck.parts.stroke) e.push({ t: 'stroke', x: x + s * 0.07, y: y + s * 0.07, w: s * 0.86, h: s * 0.86, ch: c, bg: fill, rot: r });
+      else e.push(T(x, y, s, s, c, { size: s * 72 * 0.66, font: 'kai', bold: true, color: o.color || LINE, align: 'center', valign: 'middle', rot: r, lh: 1 }));
+    });
+    return s;
+  }
+  /* 一排排居中的词语小胶囊 */
+  function wordPills(e, th, words, x0, x1, y, maxY, o) {
+    var rows = [[]], W = x1 - x0, used = 0;
+    words.forEach(function (w) { var t = w + '  ' + LIST[IDX[w]][1], wd = textW(t, 12) + 0.4; if (used + wd > W && rows[rows.length - 1].length) { rows.push([]); used = 0; } rows[rows.length - 1].push([t, wd]); used += wd + 0.12; });
+    rows.forEach(function (r, k) {
+      var yy = y + k * 0.48; if (yy + 0.38 > maxY) return;
+      var tot = r.reduce(function (a, b) { return a + b[1]; }, 0) + (r.length - 1) * 0.12, x = x0 + (W - tot) / 2;
+      r.forEach(function (p, j) { x = pill(e, x, yy, p[0], { w: p[1], fill: o.fills ? o.fills[(k + j) % o.fills.length] : '#ffffff', line: o.line, lw: o.lw || 1.2, color: o.color || LINE, size: 12, h: 0.38, font: 'kai', bold: true }) + 0.12; });
+    });
+  }
+  function photo(e, I, x, y, w, h, th) {
+    if (I.img) e.push({ t: 'img', x: x, y: y, w: w, h: h, src: I.img.src });
+    else { e.push(R(x, y, w, h, { fill: TILES[2] })); e.push(T(x, y, w, h, I.w, { size: Math.min(60, h * 40), color: '#ffffff', font: 'kai', align: 'center', valign: 'middle' })); }
+  }
+
+  /* ---------- 黑板小课堂（小学）：天蓝底、绿色黑板框、奶油色板面、木头粉笔槽、彩色字块 ---------- */
+  LAY.board = {
     cover: function (th) {
-      var e = [], title = deck.title || 'HSK 1 · 生词';
-      e.push(animal(0, 0.08, 0.3, 1.2)); e.push(animal(1, 0.15, 1.55, 1.1)); e.push(animal(2, 0.05, 2.75, 1.2)); e.push(D(0.2, 4.1, 0.95, 0.95, 'berry', paintBerry()));
-      e.push(D(8.45, 0.3, 1.15, 1.15, 'sun' + th.sun, paintSun(th.sun)));
-      e.push(D(7.75, 0.42, 0.55, 0.55, 'star' + th.sun, paintStar(th.sun)));
-      e.push(D(8.4, 2.0, 1.25, 1.25, 'planet' + th.pop, paintPlanet(th.sun, th.pop)));
-      e.push(rotD(D(8.8, 3.25, 0.4, 0.4, 'starb' + th.pop, paintStar(th.pop)), 12));
-      e.push(D(8.05, 4.05, 1.45, 1.2, 'tulip' + th.red, paintTulips([th.red, '#f28fb0', th.red])));
-      e.push(T(1.75, 0.55, 6.1, 1.2, title, { size: title.length > 10 ? 34 : 46, bold: true, color: th.pop, valign: 'middle' }));
-      e.push(T(1.8, 1.72, 6.0, 0.42, 'HSK 3.0 一级 · 今天学 ' + cart.length + ' 个词', { size: 17, bold: true, color: th.at, valign: 'middle' }));
-      var show = cart.length > 12 ? cart.slice(0, 11) : cart, cols = 4, cw = 1.42, ch = 0.82, fills = ['#ffffff', th.popSoft, mix(th.accent, '#ffffff', 0.72)];
-      show.forEach(function (w, k) {
-        var x = 1.85 + (k % cols) * (cw + 0.16), y = 2.45 + Math.floor(k / cols) * (ch + 0.14), rot = k % 3 === 0 ? -2.5 : k % 3 === 1 ? 2 : 0;
-        e.push(R(x, y, cw, ch, { fill: fills[k % 3], r: 0.16, shadow: true, rot: rot }));
-        e.push(T(x, y + 0.04, cw, ch * 0.62, w, { size: w.length > 2 ? 18 : 23, color: th.ink, font: 'kai', align: 'center', valign: 'middle', rot: rot }));
-        e.push(T(x, y + ch * 0.6, cw, ch * 0.34, LIST[IDX[w]][1], { size: 9.5, color: th.pop, font: 'py', align: 'center', valign: 'middle', rot: rot }));
-      });
-      if (cart.length > 12) { var x = 1.85 + 3 * (cw + 0.16), y = 2.45 + 2 * (ch + 0.14); e.push(R(x, y, cw, ch, { fill: th.pop, r: 0.16, shadow: true })); e.push(T(x, y, cw, ch, '+' + (cart.length - 11), { size: 20, bold: true, color: '#ffffff', align: 'center', valign: 'middle', font: 'py' })); }
+      var e = [], title = deck.title || '汉语生词', ch = title.replace(/[\s·・]/g, '').split('');
+      if (ch.length <= 7 && /^[㐀-鿿]+$/.test(ch.join(''))) charTiles(e, th, ch, 5, 0.72, 1.2, { w: 7.2, shadow: true });
+      else e.push(T(1, 0.75, 8, 1.2, title, { size: 40, bold: true, font: 'kai', color: LINE, align: 'center', valign: 'middle' }));
+      e.push(T(1.5, 2.12, 7, 0.5, 'HSK 1 · 今天学 ' + cart.length + ' 个新词', { size: 20, font: 'kai', bold: true, color: LINE, align: 'center', valign: 'middle' }));
+      e.push(R(2.7, 2.66, 4.6, 0.025, { fill: LINE }));
+      wordPills(e, th, cart.slice(0, 24), 1.9, 7.4, 2.95, 4.95, { line: LINE });
+      e.push(stk('hanfu', 7.45, 3.15, 2.2));
+      e.push(stk('dino', 0.5, 3.45, 1.25, -6));
       return { kind: 'cover', els: e, notes: '本课生词：' + cart.join('、') };
     },
     word: function (I, i, th) {
-      var e = [];
-      var b = fit4x3(1.45, 0.72, 3.75, 2.85); photoSticker(e, I, b[0], b[1], b[2], b[3], th, { rot: -2.5, border: 0.1 });
-      e.push(R(b[0] + b[2] / 2 - 0.55, b[1] - 0.24, 1.1, 0.3, { fill: th.pop, alpha: 0.5, rot: -5 }));
-      e.push(D(4.72, 3.22, 0.5, 0.5, 'heart' + th.red, paintHeart(th.red)));
-      capBlock(e, I, th, 1.45, 3.82, 3.75, { size: 15, font: 'kai', pySize: 10.5, noCredit: true });
-      credit(e, I, th, 1.45, 4.62, 3.75);
-      pill(e, 5.6, 0.62, I.pos, { fill: th.accent, color: th.onA, size: 10, h: 0.32, font: 'py' });
-      var sz = strokeRow(e, th, I, 5.6, 1.1, 2.85, 1.4, { bg: '#ffffff', line: th.tile, r: 0.16, drop: th.tile }), y = 1.1 + sz + 0.14;
-      e.push(T(5.6, y, 2.75, 0.6, I.py, { size: I.py.length > 9 ? 20 : 28, bold: true, color: th.pop, font: 'py', valign: 'middle' }));
-      e.push(say(8.4, y + 0.07, 0.46, I.w, th.pop));
-      e.push(R(5.55, y + 0.72, 3.4, I.zh ? 1.0 : 0.6, { fill: th.popSoft, r: 0.2 }));
-      if (I.zh) e.push(T(5.75, y + 0.78, 3.05, 0.48, I.zh, { size: I.zh.length > 18 ? 12 : 14.5, color: th.ink, valign: 'middle' }));
-      e.push(T(5.75, y + (I.zh ? 1.22 : 0.8), 3.05, 0.4, I.en, { size: 11, color: th.ink2, italic: true, font: 'py', valign: 'middle' }));
-      e.push(D(8.78, 0.38, 0.62, 0.62, 'star' + th.sun, paintStar(th.sun)));
-      e.push(rotD(D(9.12, 1.15, 0.36, 0.36, 'starb' + th.pop, paintStar(th.pop)), 15));
-      e.push(animal(i, 8.5, 4.05, 1.12));
+      var e = [], chars = I.w.split('');
+      pill(e, 0.7, 0.5, I.pos, { fill: '#ffffff', line: LINE, lw: 1.2, color: LINE, size: 10, h: 0.32, font: 'py' });
+      var s = charTiles(e, th, chars, 2.95, 0.98, chars.length === 1 ? 1.75 : 1.5, { w: 4.4, stroke: true, shadow: true }), y = 0.98 + s + 0.2;
+      e.push(T(0.75, y, 4.4, 0.62, I.py, { size: I.py.length > 10 ? 26 : 34, bold: true, color: th.at, font: 'py', align: 'center', valign: 'middle' }));
+      e.push(say(Math.min(4.85, 2.95 + textW(I.py, I.py.length > 10 ? 26 : 34) * 0.55 + 0.15), y + 0.09, 0.44, I.w, th.accent));
+      e.push(R(1.25, y + 0.72, 3.4, 0.025, { fill: LINE }));
+      if (I.zh) e.push(T(0.75, y + 0.8, 4.4, 0.42, I.zh, { size: I.zh.length > 20 ? 13 : 16, color: LINE, align: 'center', valign: 'middle' }));
+      e.push(T(0.75, y + (I.zh ? 1.2 : 0.82), 4.4, 0.32, I.en, { size: 11, color: '#6b6b6b', italic: true, font: 'py', align: 'center', valign: 'middle' }));
+      e.push(R(5.55, 0.78, 3.6, 2.75, { fill: '#ffffff', line: LINE, lw: 1.6, r: 0.12, shadow: true }));
+      photo(e, I, 5.65, 0.88, 3.4, 2.55, th);
+      if (I.img) {
+        e.push(R(5.85, 3.68, 3.0, 0.7, { fill: '#ffffff', line: LINE, lw: 1.2, r: 0.35 }));
+        e.push(T(5.85, 3.7, 3.0, 0.4, I.img.cap, { size: 15, font: 'kai', color: LINE, align: 'center', valign: 'middle' }));
+        e.push(T(5.85, 4.06, 3.0, 0.26, pinyinOf(I.img.cap), { size: 9, color: th.at, font: 'py', align: 'center', valign: 'middle' }));
+        credit(e, I, th, 5.55, 4.48, 3.6);
+      }
+      e.push(stk('dino', 0.42, 3.95, 0.82, -5));
       return { kind: 'word', els: e, notes: wordNotes(I) };
     },
     use: function (I, th) {
       if (!I.ex.length) return null;
       var e = [];
-      e.push(T(1.45, 0.42, 5.6, 0.72, [{ text: I.w + '  ', size: 30, color: th.pop, font: 'kai', bold: true }, { text: I.py, size: 15, color: th.at, font: 'py' }], { valign: 'middle' }));
-      pill(e, 1.45, 1.15, '搭配 · 例句', { fill: th.pop, color: '#ffffff', size: 11, h: 0.32 });
-      e.push(D(7.55, 0.3, 1.1, 0.8, 'rainbow', paintRainbow()));
-      e.push(D(8.8, 0.35, 0.6, 0.6, 'star' + th.sun, paintStar(th.sun)));
-      e.push(D(0.2, 4.15, 1.0, 1.0, 'berry', paintBerry()));
-      var U = I.use.slice(0, 4), n = Math.max(1, U.length), h = Math.min(0.62, (3.3 - (n - 1) * 0.16) / n);
+      e.push(R(2.3, 0.5, 5.4, 0.58, { fill: '#ffffff', line: LINE, lw: 1.4, r: 0.29 }));
+      e.push(R(2.42, 0.59, 1.3, 0.4, { fill: TILES[1], line: LINE, lw: 1, r: 0.2 }));
+      e.push(T(2.42, 0.59, 1.3, 0.4, '搭配 · 例句', { size: 11, font: 'kai', bold: true, color: LINE, align: 'center', valign: 'middle' }));
+      e.push(T(3.85, 0.5, 3.75, 0.58, [{ text: I.w + '  ', size: 22, font: 'kai', bold: true, color: LINE }, { text: I.py, size: 13, font: 'py', color: th.at }], { align: 'center', valign: 'middle' }));
+      var U = I.use.slice(0, 4), n = Math.max(1, U.length), h = Math.min(0.7, (3.45 - (n - 1) * 0.16) / n);
       U.forEach(function (u, k) {
-        var y = 1.75 + k * (h + 0.16), rot = k % 2 ? 1.2 : -1.2;
-        e.push(R(1.45, y, 3.0, h, { fill: k % 2 ? th.popSoft : mix(th.accent, '#ffffff', 0.7), r: 0.05, rot: rot }));
-        e.push(T(1.62, y, 2.7, h, u, { size: u.length > 18 ? 10.5 : 12.5, color: th.ink, valign: 'middle', rot: rot }));
+        var y = 1.4 + k * (h + 0.16);
+        e.push(R(0.75, y, 3.3, h, { fill: '#ffffff', line: LINE, lw: 1.2, r: 0.12 }));
+        e.push(R(0.75, y, 0.2, h, { fill: TILES[k % 4], line: LINE, lw: 1.2, r: 0.06 }));
+        e.push(T(1.1, y, 2.85, h, u, { size: u.length > 18 ? 11.5 : 13, color: LINE, valign: 'middle' }));
       });
-      e.push(R(4.75, 1.55, 4.5, 3.62, { fill: '#ffffff', r: 0.16, shadow: true }));
-      e.push(R(6.55, 1.4, 0.9, 0.28, { fill: th.accent, alpha: 0.55, rot: 4 }));
-      var X = I.ex.slice(0, 3), bh = 3.3 / X.length;
+      var X = I.ex.slice(0, 3), bh = 3.6 / X.length;
       X.forEach(function (x, k) {
-        var y = 1.75 + k * bh;
-        e.push(R(4.92, y + 0.05, 0.4, 0.4, { fill: th.pop, r: 0.08 }));
-        e.push(T(4.92, y + 0.05, 0.4, 0.4, String(k + 1), { size: 13, bold: true, color: '#ffffff', align: 'center', valign: 'middle', font: 'py' }));
-        e.push(T(5.45, y, 3.2, 0.5, tokensRuns(x.zh, I.w, 16, th), { valign: 'middle' }));
-        e.push(say(8.72, y + 0.06, 0.38, x.zh, th.accent));
-        e.push(T(5.45, y + 0.48, 3.7, 0.26, x.py, { size: 9.5, color: th.ink2, font: 'py', valign: 'middle' }));
-        e.push(T(5.45, y + 0.72, 3.7, 0.26, x.en, { size: 9, color: th.ink2, italic: true, font: 'py', valign: 'middle' }));
+        var y = 1.42 + k * bh, hh = bh - 0.2;
+        e.push(R(4.35, y, 4.9, hh, { fill: '#ffffff', line: LINE, lw: 1.2, r: 0.12 }));
+        e.push(R(4.5, y - 0.13, 0.55, 0.27, { fill: TILES[(k + 2) % 4], line: LINE, lw: 1, r: 0.13 }));
+        e.push(T(4.5, y - 0.13, 0.55, 0.27, '0' + (k + 1), { size: 9, bold: true, color: LINE, align: 'center', valign: 'middle', font: 'py' }));
+        e.push(T(4.55, y + 0.08, 4.1, hh * 0.5, tokensRuns(x.zh, I.w, 17, th), { valign: 'middle' }));
+        e.push(T(4.55, y + 0.08 + hh * 0.48, 4.1, hh * 0.24, x.py, { size: 9.5, color: '#6b6b6b', font: 'py', valign: 'middle' }));
+        e.push(T(4.55, y + 0.08 + hh * 0.7, 4.1, hh * 0.24, x.en, { size: 9, color: '#6b6b6b', italic: true, font: 'py', valign: 'middle' }));
+        e.push(say(8.72, y + hh / 2 - 0.19, 0.38, x.zh, th.accent));
       });
       return { kind: 'use', els: e, notes: exNotes(X) };
     }
   };
 
-  /* ---------- 拼贴杂志（中小学）：超大标题、叠放的纸、剪贴画描边、便利贴、爆炸贴 ---------- */
-  function bigTitle(e, text, th, cjk) {
-    var n = text.length, sz = cjk ? Math.min(64, 6.4 * 72 / n) : Math.min(84, 6.4 * 72 / (Math.max(3, n) * 0.66));
-    e.push(T(0.3, -0.06, 6.7, 1.1, text, { size: sz, bold: true, color: th.accent, font: cjk ? 'zh' : 'pyb', valign: 'middle' }));
-  }
-  function magCorner(e, th, a, b) {
-    e.push(T(6.9, 0.3, 2.45, 0.28, a, { size: 9, bold: true, color: th.at, font: 'py', align: 'right', valign: 'middle', ls: 0.5 }));
-    if (b) e.push(T(6.9, 0.56, 2.45, 0.28, b, { size: 9, color: th.ink2, align: 'right', valign: 'middle' }));
-  }
-  function magFoot(e, th, text) { e.push(T(3.5, 5.2, 4.6, 0.34, text, { size: 11, color: th.accent, font: 'py', align: 'center', valign: 'middle', ls: 3 })); }
-  LAY.mag = {
+  /* ---------- 绿野童趣（小学 / 初中）：亮色底、黄色色块、奶油大卡片、橙色标题、粗边框 ---------- */
+  LAY.pop = {
     cover: function (th) {
-      var e = [], title = deck.title || 'HSK 1', cjk = /[㐀-鿿]/.test(title);
-      bigTitle(e, title, th, cjk);
-      magCorner(e, th, 'CHINESE VOCABULARY', 'HSK 3.0 一级 · ' + cart.length + ' 个生词');
-      var pics = cart.filter(function (w) { return WORDS[w] && WORDS[w].img; }).slice(0, 4);
-      pics.forEach(function (w, k) {
-        var I = info(w), cw = 1.6, ch = 1.2, x = 1.85 + k * 1.86, y = k % 2 ? 1.6 : 1.3;
-        photoSticker(e, I, x, y, cw, ch, th, { rot: k % 2 ? 4 : -4, border: 0.05, outer: th.sun, outerW: 0.06 });
-        e.push(T(x - 0.15, y + ch + 0.16, cw + 0.3, 0.36, [{ text: w + '  ', size: 15, font: 'kai', color: th.ink }, { text: I.py, size: 9, color: th.at, font: 'py' }], { align: 'center', valign: 'middle' }));
-      });
-      var x = 1.75, y = pics.length ? 3.55 : 1.4;
-      e.push(T(x, y, 3, 0.3, '本期生词：', { size: 11, bold: true, color: th.accent, valign: 'middle' })); y += 0.36;
-      cart.slice(0, 30).forEach(function (w) {
-        var t = w + ' ' + LIST[IDX[w]][1], wd = textW(t, 10.5) + 0.3;
-        if (x + wd > 8.05) { x = 1.75; y += 0.38; }
-        if (y > 4.7) return;
-        x = pill(e, x, y, t, { fill: '#ffffff', color: th.ink, line: mix(th.accent, '#ffffff', 0.55), size: 10.5, h: 0.3, bold: false }) + 0.1;
-      });
-      e.push(R(0.25, 3.5, 1.4, 1.2, { fill: th.sticky, shadow: true, rot: -5 }));
-      e.push(R(0.62, 3.4, 0.66, 0.2, { fill: th.pop, alpha: 0.5, rot: -9 }));
-      e.push(T(0.25, 3.5, 1.4, 1.2, [{ text: '今天学', br: true }, { text: cart.length + ' 个词' }], { size: 15, color: th.ink, font: 'kai', align: 'center', valign: 'middle', rot: -5, lh: 1.3 }));
-      e.push(rotD(D(8.15, 3.95, 1.15, 1.15, 'burst' + th.accent, paintBurst(th.accent, 'HSK', 'LEVEL 1')), 8));
-      magFoot(e, th, spacedCaps('Chinese class'));
+      var e = [], title = deck.title || 'HSK 1 · 生词';
+      e.push(T(1.3, 0.72, 7.4, 0.4, 'CHINESE  CLASS', { size: 13, ls: 6, bold: true, color: th.hot, font: 'py', align: 'center', valign: 'middle' }));
+      e.push(T(1.3, 1.08, 7.4, 1.1, title, { size: title.length > 8 ? 40 : 54, bold: true, font: 'kai', color: th.hot, align: 'center', valign: 'middle' }));
+      var bt = '今天学 ' + cart.length + ' 个新词', bw = textW(bt, 15) + 0.9;
+      e.push(R(5 - bw / 2, 2.3, bw, 0.44, { fill: th.accent, r: 0.22 }));
+      e.push(T(5 - bw / 2, 2.3, bw, 0.44, bt, { size: 15, bold: true, font: 'kai', color: th.onA, align: 'center', valign: 'middle' }));
+      wordPills(e, th, cart.slice(0, 24), 2.4, 7.6, 3.0, 5.0, { line: th.accent, lw: 1.6, fills: ['#ffffff', mix(th.sun, '#ffffff', 0.55)] });
+      e.push(stk('dino', 0.55, 2.75, 1.65, -4));
+      e.push(stk('highfive', 7.55, 2.95, 2.0));
       return { kind: 'cover', els: e, notes: '本课生词：' + cart.join('、') };
     },
     word: function (I, i, th) {
-      var e = [];
-      bigTitle(e, I.py, th, false);
-      magCorner(e, th, 'HSK 1 · VOCABULARY', I.pos);
-      photoSticker(e, I, 1.85, 1.42, 3.2, 2.4, th, { rot: -3, border: 0.07, outer: th.sun, outerW: 0.09 });
-      capBlock(e, I, th, 1.6, 4.02, 3.7, { size: 13.5, pySize: 9.5, h: 0.32, noCredit: true, font: 'kai' });
-      credit(e, I, th, 1.6, 4.78, 3.7);
-      e.push(T(5.5, 1.15, 3.6, 0.3, '本课生词 · NEW WORD', { size: 10, bold: true, color: th.accent, valign: 'middle' }));
-      var s2 = strokeRow(e, th, I, 5.5, 1.5, 3.1, 1.2, { bg: '#ffffff', line: mix(th.accent, '#ffffff', 0.6), r: 0.1 }), y = 1.5 + s2 + 0.1;
-      e.push(T(5.5, y, 3.0, 0.45, I.py, { size: 20, bold: true, color: th.at, font: 'py', valign: 'middle' }));
-      e.push(say(8.68, y + 0.02, 0.42, I.w, th.accent));
-      if (I.zh) e.push(T(5.5, y + 0.48, 3.65, 0.4, I.zh, { size: I.zh.length > 20 ? 12 : 14.5, bold: true, color: th.ink, valign: 'middle' }));
-      e.push(T(5.5, y + (I.zh ? 0.86 : 0.5), 3.65, 0.3, I.en, { size: 10, italic: true, color: th.ink2, font: 'py', valign: 'middle' }));
-      var ex = I.ex[0];
-      if (ex) {
-        e.push(R(5.55, 4.05, 2.6, 0.9, { fill: th.sticky, shadow: true, rot: 2.5 }));
-        e.push(R(6.5, 3.95, 0.7, 0.2, { fill: th.pop, alpha: 0.5, rot: -4 }));
-        e.push(T(5.65, 4.1, 2.4, 0.5, ex.zh.replace(/ /g, ''), { size: ex.zh.length > 16 ? 12 : 14, color: th.ink, font: 'kai', align: 'center', valign: 'middle', rot: 2.5 }));
-        e.push(T(5.65, 4.56, 2.4, 0.3, ex.py, { size: 8, color: th.ink2, font: 'py', align: 'center', valign: 'middle', rot: 2.5 }));
+      var e = [], chars = I.w.split(''), n = chars.length;
+      var x = pill(e, 0.75, 0.6, '生词 · NEW WORD', { fill: th.hot, color: '#ffffff', size: 11, h: 0.36 });
+      pill(e, x + 0.12, 0.6, I.pos, { fill: '#ffffff', line: th.accent, lw: 1.4, color: th.at, size: 10, h: 0.36, font: 'py' });
+      var s = Math.min(n === 1 ? 1.85 : 1.6, (4.3 - (n - 1) * 0.16) / n), tot = n * s + (n - 1) * 0.16, x0 = 0.75 + (4.3 - tot) / 2, y = 1.18;
+      chars.forEach(function (c, k) {
+        var bx = x0 + k * (s + 0.16), bg = '#fff6dc';
+        e.push(R(bx, y, s, s, { fill: bg, line: th.accent, lw: 3, r: 0.2 }));
+        if (STROKES[c] && deck.parts.stroke) e.push({ t: 'stroke', x: bx + s * 0.08, y: y + s * 0.08, w: s * 0.84, h: s * 0.84, ch: c, bg: bg });
+        else e.push(T(bx, y, s, s, c, { size: s * 72 * 0.66, font: 'kai', bold: true, color: LINE, align: 'center', valign: 'middle', lh: 1 }));
+      });
+      var py = y + s + 0.12, pz = I.py.length > 10 ? 26 : 34;
+      e.push(T(0.75, py, 4.3, 0.62, I.py, { size: pz, bold: true, color: th.hot, font: 'py', align: 'center', valign: 'middle' }));
+      e.push(say(Math.min(4.75, 2.9 + textW(I.py, pz) * 0.55 + 0.15), py + 0.09, 0.44, I.w, th.hot));
+      e.push(R(1.15, py + 0.72, 3.6, I.zh ? 0.92 : 0.55, { fill: mix(th.accent, '#ffffff', 0.82), r: 0.22 }));
+      if (I.zh) e.push(T(1.25, py + 0.76, 3.4, 0.44, I.zh, { size: I.zh.length > 20 ? 12.5 : 15, color: LINE, align: 'center', valign: 'middle' }));
+      e.push(T(1.25, py + (I.zh ? 1.18 : 0.8), 3.4, 0.4, I.en, { size: 10.5, color: '#6b6b6b', italic: true, font: 'py', align: 'center', valign: 'middle' }));
+      e.push(R(5.4, 0.95, 3.95, 3.04, { fill: th.hot, r: 0.26, shadow: true }));
+      photo(e, I, 5.55, 1.1, 3.65, 2.74, th);
+      if (I.img) {
+        e.push(T(5.4, 4.08, 3.95, 0.42, I.img.cap, { size: 16, font: 'kai', bold: true, color: LINE, align: 'center', valign: 'middle' }));
+        e.push(T(5.4, 4.48, 3.95, 0.28, pinyinOf(I.img.cap), { size: 10, color: th.hot, font: 'py', align: 'center', valign: 'middle' }));
+        credit(e, I, th, 5.4, 4.8, 3.95);
       }
-      e.push(rotD(D(8.22, 3.92, 1.1, 1.1, 'burst' + th.accent, paintBurst(th.accent, 'HSK', 'LEVEL 1')), 8));
-      if (ex) e.push(say(8.1, 4.62, 0.34, ex.zh, th.pop));
-      magFoot(e, th, spacedCaps(I.en, 16));
+      e.push(stk('dino', 0.2, 4.1, 0.88, -6));
       return { kind: 'word', els: e, notes: wordNotes(I) };
     },
     use: function (I, th) {
       if (!I.ex.length) return null;
       var e = [];
-      e.push(T(0.3, -0.02, 6.7, 1.05, [{ text: I.w + '  ', size: hzSize(I.w, 60), color: th.accent, font: 'kai', bold: true }, { text: I.py, size: 22, color: th.at, font: 'py', bold: true }], { valign: 'middle' }));
-      magCorner(e, th, 'COLLOCATIONS & EXAMPLES', '搭配 · 例句');
-      e.push(T(1.65, 1.15, 3, 0.32, '常用搭配', { size: 12, bold: true, color: th.accent, valign: 'middle' }));
-      var U = I.use.slice(0, 4), n = Math.max(1, U.length), h = Math.min(0.66, (3.3 - (n - 1) * 0.12) / n);
+      e.push(T(0.75, 0.5, 5.5, 0.72, [{ text: I.w + '  ', size: 32, font: 'kai', bold: true, color: th.hot }, { text: I.py, size: 15, font: 'py', color: th.at }], { valign: 'middle' }));
+      pill(e, 9.25, 0.66, '搭配 · 例句', { right: true, fill: th.accent, color: th.onA, size: 12, h: 0.38, font: 'kai' });
+      var U = I.use.slice(0, 4), n = Math.max(1, U.length), h = Math.min(0.72, (3.6 - (n - 1) * 0.15) / n);
       U.forEach(function (u, k) {
-        var y = 1.58 + k * (h + 0.12), size = u.length > 18 ? 11 : 12.5;
-        e.push(R(1.65, y + h * 0.48, Math.min(textW(u, size) + 0.12, 3.0), h * 0.36, { fill: th.sun, alpha: 0.45, r: 0.04 }));
-        e.push(T(1.7, y, 3.0, h, u, { size: size, color: th.ink, valign: 'middle' }));
+        var y = 1.42 + k * (h + 0.15);
+        e.push(R(0.75, y, 3.3, h, { fill: k % 2 ? th.accent : th.hot, r: 0.18 }));
+        e.push(T(0.92, y, 3.0, h, u, { size: u.length > 18 ? 11.5 : 13, color: k % 2 ? th.onA : '#ffffff', bold: true, valign: 'middle' }));
       });
-      e.push(T(4.95, 1.15, 3, 0.32, '例句', { size: 12, bold: true, color: th.accent, valign: 'middle' }));
-      var X = I.ex.slice(0, 3), bh = 3.35 / X.length;
+      e.push(R(4.3, 1.35, 4.95, 3.75, { fill: '#ffffff', line: th.accent, lw: 2, r: 0.25 }));
+      var X = I.ex.slice(0, 3), bh = 3.45 / X.length;
       X.forEach(function (x, k) {
-        var y = 1.55 + k * bh;
-        e.push(R(4.95, y + 0.06, 0.38, 0.38, { line: th.accent, lw: 1.5, ellipse: true }));
-        e.push(T(4.95, y + 0.06, 0.38, 0.38, String(k + 1), { size: 12, bold: true, color: th.accent, align: 'center', valign: 'middle', font: 'py' }));
-        e.push(T(5.45, y, 3.2, 0.5, tokensRuns(x.zh, I.w, 16, th), { valign: 'middle' }));
-        e.push(say(8.72, y + 0.06, 0.38, x.zh, th.accent));
-        e.push(T(5.45, y + 0.48, 3.7, 0.26, x.py, { size: 9.5, color: th.ink2, font: 'py', valign: 'middle' }));
-        e.push(T(5.45, y + 0.72, 3.7, 0.26, x.en, { size: 9, color: th.ink2, italic: true, font: 'py', valign: 'middle' }));
+        var y = 1.52 + k * bh;
+        e.push(R(4.48, y + 0.06, 0.62, 0.36, { fill: k % 2 ? th.sun : mix(th.hot, '#ffffff', 0.25), r: 0.18 }));
+        e.push(T(4.48, y + 0.06, 0.62, 0.36, '0' + (k + 1), { size: 12, bold: true, color: LINE, align: 'center', valign: 'middle', font: 'py' }));
+        e.push(T(5.25, y, 3.35, 0.5, tokensRuns(x.zh, I.w, 17, th), { valign: 'middle' }));
+        e.push(say(8.72, y + 0.06, 0.38, x.zh, th.hot));
+        e.push(T(5.25, y + 0.48, 3.9, 0.26, x.py, { size: 9.5, color: '#6b6b6b', font: 'py', valign: 'middle' }));
+        e.push(T(5.25, y + 0.72, 3.9, 0.26, x.en, { size: 9, color: '#6b6b6b', italic: true, font: 'py', valign: 'middle' }));
       });
-      magFoot(e, th, spacedCaps('Examples'));
       return { kind: 'use', els: e, notes: exNotes(X) };
     }
   };
@@ -1329,6 +1318,7 @@
         var just = { top: 'flex-start', bottom: 'flex-end' }[e.valign] || 'center';
         return '<div class="se st' + (e.vert ? ' vt' : '') + '" style="' + pos + (e.vert ? 'align-items:center;justify-content:' + just : 'justify-content:' + just) + ';text-align:' + (e.align || 'left') + ';font-size:' + cq(e.size || 14) + ';color:' + (e.color || th.ink) + ';font-family:' + FONT[e.font || 'zh'][0] + ';' + (e.bold ? 'font-weight:700;' : '') + (e.italic ? 'font-style:italic;' : '') + (e.ls ? 'letter-spacing:' + cq(e.ls) + ';' : '') + 'line-height:' + (e.lh || 1.2) + '"><div>' + inner + '</div></div>';
       }
+      if (e.t === 'img' && e.sticker) return '<div class="se sd" style="' + pos + '"><img src="' + esc(e.src) + '" alt=""></div>';
       if (e.t === 'img') return e.deco ? '<div class="se sd" style="' + pos + '"><img src="' + e.url + '" alt=""></div>' : '<div class="se si" style="' + pos + '"><img src="' + esc(e.src) + '" alt="" loading="lazy"></div>';
       if (e.t === 'stroke') return '<div class="se sw" data-ch="' + esc(e.ch) + '" style="' + pos + 'background-color:' + (e.bg || th.card) + ';background-image:' + gridSvg(th.grid) + ';color:' + th.ink + ';font-size:' + cq(e.w * 72 * 0.8) + '"><span>' + esc(e.ch) + '</span></div>';
       if (e.t === 'say') return '<span class="se say" role="button" data-say="' + esc(e.text.replace(/ /g, '')) + '" style="' + pos + 'background:' + (e.fill || th.accent) + ';color:' + onColor(e.fill || th.accent) + '" title="朗读">' + ICON_PLAY + '</span>';
@@ -1351,7 +1341,7 @@
     $('deckTitle').value = deck.title;
     var P = [['cover', '封面'], ['warm', '课堂导入（引入活动）'], ['word', '词卡（字、拼音、意思、图片）'], ['stroke', '词卡上的笔顺动画'], ['use', '搭配 · 例句'], ['syn', '近义词辨析（含易错句）'], ['dialog', '情境对话（AI 生成）'], ['gPic', '游戏：看图说词'], ['gCloze', '游戏：选词填空'], ['gTrans', '游戏：翻译挑战'], ['review', '游戏：读一读']];
     $('deckParts').innerHTML = P.map(function (p) { return '<label><input type="checkbox" data-part="' + p[0] + '"' + (deck.parts[p[0]] ? ' checked' : '') + '> ' + p[1] + '</label>'; }).join('');
-    $('deckHint').innerHTML = '<span class="ver">版本 2026-12-04 · 朗读音频 ' + Object.keys(window.H1_AUDIO || {}).length + ' 条' + (location.protocol === 'file:' ? ' · 本地文件模式（PPT 无法放入音频）' : '') + '</span><b>网页放映</b>：笔顺实时演示，点 🔊 朗读。<br><b>PPTX</b>：笔顺是 GIF 动图（放映时会动）；词和例句旁的 🔊 已嵌入朗读音频（神经网络语音），放映时点击播放（AI 生成的对话没有音频）。' + (location.protocol === 'file:' ? '<br><b>注意</b>：直接打开本地文件时，PPT 里放不进图片和音频；请用网站（GitHub Pages）或本地服务器打开。' : '');
+    $('deckHint').innerHTML = '<span class="ver">版本 2026-12-05 · 朗读音频 ' + Object.keys(window.H1_AUDIO || {}).length + ' 条' + (location.protocol === 'file:' ? ' · 本地文件模式（PPT 无法放入音频）' : '') + '</span><b>网页放映</b>：笔顺实时演示，点 🔊 朗读。<br><b>PPTX</b>：笔顺是 GIF 动图（放映时会动）；词和例句旁的 🔊 已嵌入朗读音频（神经网络语音），放映时点击播放（AI 生成的对话没有音频）。' + (location.protocol === 'file:' ? '<br><b>注意</b>：直接打开本地文件时，PPT 里放不进图片和音频；请用网站（GitHub Pages）或本地服务器打开。' : '');
     renderThumbs();
   }
   function renderThumbs() {
@@ -1505,6 +1495,15 @@
     return (gifCache[k] = 'data:image/gif;base64,' + btoa(bin));
   }
   var imgCache = {};
+  /* 贴纸：保留透明背景和原始比例 */
+  var pngCache = {};
+  function pngData(src) {
+    return pngCache[src] || (pngCache[src] = new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () { try { var cv = canvas(im.naturalWidth, im.naturalHeight); cv.getContext('2d').drawImage(im, 0, 0); res(cv.toDataURL('image/png')); } catch (e) { res(null); } };
+      im.onerror = function () { res(null); }; im.src = src;
+    }));
+  }
   function imgData(src) {
     if (imgCache[src]) return imgCache[src];
     return (imgCache[src] = new Promise(function (res) {
@@ -1596,7 +1595,7 @@
               paraSpaceAfter: e.gap || 0, lineSpacingMultiple: e.lh && e.lh > 1.25 ? e.lh * 0.85 : undefined, charSpacing: e.ls || undefined, vert: e.vert ? 'eaVert' : undefined
             }));
           } else if (e.t === 'img') {
-            var data = e.data || await imgData(e.src);
+            var data = e.data || (e.sticker ? await pngData(e.src) : await imgData(e.src));
             if (data) sl.addImage(Object.assign({}, box, { data: data }));
             else { missingImg++; sl.addText('（图片）', Object.assign({}, box, { align: 'center', valign: 'middle', fontSize: 12, color: hex(th.ink2), fontFace: 'Microsoft YaHei' })); }
           } else if (e.t === 'stroke') {

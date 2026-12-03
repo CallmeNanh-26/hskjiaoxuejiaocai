@@ -40,13 +40,16 @@ Phát âm dùng giọng đọc tiếng Trung của trình duyệt (Chrome / Edge
 - **Giỏ từ**: nút “加入词汇篮” trên mỗi trang từ, hoặc nút 词汇篮 trên thanh đầu trang (thêm theo chữ hoặc số thứ tự, ví dụ `1-20`). Lưu trong localStorage `h1ref-cart`.
 - **Slide** (dựng ngay từ dữ liệu, không cần AI): bìa → 课堂导入 (lấy `bop.b` + hoạt động đầu tiên của tối đa 4 từ) → mỗi từ 2 trang (thẻ từ có 笔顺 ngay trên thẻ, chú thích ảnh có pinyin sinh tự động từ bảng HSK1; 搭配·例句) → tuỳ chọn “情境对话” do AI viết → trang 近义词辨析 → trò chơi ôn tập: 看图说词, 选词填空, 翻译挑战, 读一读.
   - Trò chơi có đáp án ẩn (`hide: true`): trình chiếu web bấm lần đầu hiện đáp án, lần sau sang trang; PPTX tách thành trang câu hỏi + trang đáp án. Không hiển thị số nét hay số thứ tự HSK.
-  - 7 mẫu, mỗi mẫu một bố cục riêng (`LAY.ink / shop / panel / note / mag`; farm và diner dùng chung `LAY_OLD`):
+  - 7 mẫu, mỗi mẫu một bố cục riêng (`LAY.ink / shop / panel / board / pop`; farm và diner dùng chung `LAY_OLD`):
     - 朴物·新中式: giấy màu be, lá bạch quả vẽ mực, con dấu, chữ dọc;
     - 复古小铺: giấy kẻ ô, dải đen, vé đỏ, khung nét đứt;
     - 暖调面板: nền hoa văn thảm, bảng kem, cột danh sách từ bên trái, vòng tiến độ;
     - 秋日农场; 小餐馆.
-    - 童趣手账 (`LAY.note`, cho tiểu học): nền giấy kẻ dòng mép xé, dải giấy màu bên trái, sticker tự vẽ (mèo, gấu, thỏ, gà con, ngôi sao, mặt trời, hành tinh, tulip, dâu, cầu vồng, trái tim) có viền trắng, ảnh dán băng keo;
-    - 拼贴杂志 (`LAY.mag`, tiểu học – THCS): tiêu đề pinyin cỡ rất lớn, chồng giấy, sổ màu + bút chì + thước, ảnh viền vàng kiểu sticker, giấy note, huy hiệu “HSK”, chữ tiếng Anh giãn cách ở chân trang.
+    - 黑板小课堂 (`LAY.board`, tiểu học): nền xanh trời chấm bi, khung bảng màu chủ đạo, mặt bảng kem, ghim hồng, gờ gỗ có phấn, mây; chữ Hán nằm trên các ô màu pastel xoay nhẹ (mỗi chữ một ô), thẻ trắng viền đậm.
+    - 绿野童趣 (`LAY.pop`, tiểu học – THCS): nền màu chủ đạo + mảng vàng, tấm thẻ kem bo tròn, tiêu đề màu cam (`th.hot`), thẻ viền màu chủ đạo, hộp ô chữ có nét chạy.
+    - Cả hai mẫu đặt **từ vựng làm trung tâm** (chữ to + pinyin to + nghĩa, ảnh bên phải) và dùng sticker PNG trong suốt trong `img/stickers/` (khủng long, trẻ em mặc Hán phục, đập tay, đi bộ — tranh của người dùng, đã tách nền). Phần tử `{t:'img', sticker:true}`: web hiển thị nguyên ảnh, PPTX nhúng PNG giữ nền trong suốt (`pngData`).
+    - Thư mục `phong cách tham khảo trong slide/` chỉ là ảnh tham khảo, không đưa lên git.
+    - Phông chữ slide: chữ Hán thân bài dùng 宋体 (SimSun / Songti), tiêu đề và chữ to dùng 楷体 (KaiTi); chữ Latin/pinyin đi trước bằng Noto Serif / Cambria để dấu thanh nằm đúng chỗ.
     - Phần tử slide có thể xoay (`rot`, độ) và trong suốt (`alpha`), dùng cho cả web và PPTX.
   - Trang “近义词辨析” (tuỳ chọn, mặc định bật): mỗi nhóm cận nghĩa có trong giỏ một trang: bảng cách dùng + ví dụ đọc được, 2 câu sai; bấm để hiện câu đúng. Ghi chú giáo viên có đủ lý do và mẹo giảng.
   - Toàn bộ bảng màu sinh từ **một màu chủ đạo** (`themeNow`): nền pastel gần màu đó, thẻ, khung ảnh, màu chữ; màu phụ `a2` là màu đối (xoay hue 150°).
