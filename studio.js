@@ -99,7 +99,7 @@
     '<div class="st-panel">' +
     '<header class="st-head"><div class="st-tabs">' +
     '<button data-tab="cart">词汇篮 <b class="cnt">0</b></button><button data-tab="deck">课件 · 放映 / PPT</button><button data-tab="ex">练习 · 出题</button></div>' +
-    '<span class="sp"></span><button class="st-ai" data-act="ai-open" title="选择 AI 服务，填写你自己的 API key">AI 设置<i class="dot"></i></button>' +
+    '<span class="sp"></span><button class="st-chat" data-act="chat">教学助手</button><button class="st-ai" data-act="ai-open" title="选择 AI 服务，填写你自己的 API key">AI 设置<i class="dot"></i></button>' +
     '<button class="icon-btn st-x" data-act="close" aria-label="关闭">✕</button></header>' +
     '<div class="st-body">' +
     /* 词汇篮 */
@@ -130,11 +130,12 @@
     '</div></div>' +
     /* AI 设置 */
     '<dialog class="ai-dlg" id="aiDlg"><form method="dialog">' +
-    '<h3>AI 设置 <small>用你自己的 API key。支持 DeepSeek、通义千问、Kimi、豆包、ChatGPT 等。</small></h3>' +
-    '<label class="fld">AI 服务<select id="aiProv"></select></label>' +
-    '<label class="fld">API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."></label>' +
+    '<h3>AI 设置 <small>粘贴任意一家 AI 的 API key，网页会自动识别是哪一家。</small></h3>' +
+    '<label class="fld">API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="在这里粘贴 API key"></label>' +
+    '<div class="detect" id="aiDetect"></div>' +
     '<label class="row"><input type="checkbox" id="aiRemember"> 在这台电脑上记住（不勾选则关掉网页就清除）</label>' +
-    '<details class="adv"><summary>高级：模型名称、接口地址</summary>' +
+    '<details class="adv"><summary>高级：手动选择服务商、模型、接口地址</summary>' +
+    '<label class="fld">AI 服务<select id="aiProv"></select></label>' +
     '<label class="fld">模型<input id="aiModelIn" type="text" autocomplete="off" spellcheck="false"></label>' +
     '<label class="fld" id="aiUrlRow">接口地址（OpenAI 兼容 /chat/completions）<input id="aiUrlIn" type="text" autocomplete="off" spellcheck="false"></label></details>' +
     '<p class="hint" id="aiHint"></p>' +
@@ -184,6 +185,7 @@
       case 'cart-shuffle': cart = shuffle(cart); return saveCart();
       case 'cart-clear': if (cart.length && confirm('清空词汇篮里的 ' + cart.length + ' 个词？')) { cart = []; saveCart(); } return;
       case 'ai-open': return openAi();
+      case 'chat': return openChat();
       case 'ai-test': return testAi();
       case 'present': return present(0);
       case 'pptx': return exportPptx(el);
@@ -979,7 +981,7 @@
     $('deckTitle').value = deck.title;
     var P = [['cover', '封面'], ['warm', '课堂导入（引入活动）'], ['word', '词卡（字、拼音、意思、图片）'], ['stroke', '词卡上的笔顺动画'], ['use', '搭配 · 例句'], ['dialog', '情境对话（AI 生成）'], ['gPic', '游戏：看图说词'], ['gCloze', '游戏：选词填空'], ['gTrans', '游戏：翻译挑战'], ['review', '游戏：读一读']];
     $('deckParts').innerHTML = P.map(function (p) { return '<label><input type="checkbox" data-part="' + p[0] + '"' + (deck.parts[p[0]] ? ' checked' : '') + '> ' + p[1] + '</label>'; }).join('');
-    $('deckHint').innerHTML = '<span class="ver">版本 2026-11-24 · 朗读音频 ' + Object.keys(window.H1_AUDIO || {}).length + ' 条' + (location.protocol === 'file:' ? ' · 本地文件模式（PPT 无法放入音频）' : '') + '</span><b>网页放映</b>：笔顺实时演示，点 🔊 朗读。<br><b>PPTX</b>：笔顺是 GIF 动图（放映时会动）；词和例句旁的 🔊 已嵌入朗读音频（神经网络语音），放映时点击播放（AI 生成的对话没有音频）。' + (location.protocol === 'file:' ? '<br><b>注意</b>：直接打开本地文件时，PPT 里放不进图片和音频；请用网站（GitHub Pages）或本地服务器打开。' : '');
+    $('deckHint').innerHTML = '<span class="ver">版本 2026-12-03 · 朗读音频 ' + Object.keys(window.H1_AUDIO || {}).length + ' 条' + (location.protocol === 'file:' ? ' · 本地文件模式（PPT 无法放入音频）' : '') + '</span><b>网页放映</b>：笔顺实时演示，点 🔊 朗读。<br><b>PPTX</b>：笔顺是 GIF 动图（放映时会动）；词和例句旁的 🔊 已嵌入朗读音频（神经网络语音），放映时点击播放（AI 生成的对话没有音频）。' + (location.protocol === 'file:' ? '<br><b>注意</b>：直接打开本地文件时，PPT 里放不进图片和音频；请用网站（GitHub Pages）或本地服务器打开。' : '');
     renderThumbs();
   }
   function renderThumbs() {
@@ -998,7 +1000,7 @@
     var t = e.target;
     if (t.dataset.part) {
       deck.parts[t.dataset.part] = t.checked; saveDeck();
-      if (t.dataset.part === 'dialog' && t.checked && !aiKey()) { toast('情境对话需要 AI：请先在「AI 设置」里选服务并填写 API key。'); openAi(); }
+      if (t.dataset.part === 'dialog' && t.checked && !aiKey()) { toast('情境对话需要 AI：请先在「AI 设置」里粘贴 API key。'); openAi(); }
       renderThumbs();
     }
     if (t.dataset.extype) { exCfg.on[t.dataset.extype] = t.checked; saveEx(); }
@@ -1262,6 +1264,8 @@
     qianfan: { name: '百度千帆（文心）', url: 'https://qianfan.baidubce.com/v2/chat/completions', model: 'ernie-4.0-turbo-8k', site: 'console.bce.baidu.com/qianfan' },
     hunyuan: { name: '腾讯混元', url: 'https://api.hunyuan.cloud.tencent.com/v1/chat/completions', model: 'hunyuan-turbos-latest', site: 'console.cloud.tencent.com/hunyuan' },
     openai: { name: 'ChatGPT（OpenAI）', url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', site: 'platform.openai.com' },
+    gemini: { name: 'Google Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.5-flash', site: 'aistudio.google.com' },
+    openrouter: { name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', model: 'deepseek/deepseek-chat', site: 'openrouter.ai' },
     claude: { name: 'Claude（Anthropic）', kind: 'anthropic', model: 'claude-opus-5-5', site: 'console.anthropic.com' },
     custom: { name: '其他（OpenAI 兼容接口）', url: '', model: '', site: '', needModel: '请在“高级”里填写接口地址和模型名称。' }
   };
@@ -1272,37 +1276,79 @@
   function prov() { return PROVIDERS[aiCfg.p]; }
   function aiModel() { return (aiCfg.models[aiCfg.p] || '').trim() || prov().model; }
   function aiUrl() { return (aiCfg.urls[aiCfg.p] || '').trim() || prov().url; }
-  function keyName(p) { return 'h1ref-key-' + (p || aiCfg.p); }
-  function aiKey() { try { return sessionStorage.getItem(keyName()) || localStorage.getItem(keyName()) || ''; } catch (e) { return ''; } }
+  /* 只存一个 key（不分服务商）；旧版本按服务商分开存的 key 自动搬过来 */
+  var KEY = 'h1ref-key';
+  try { if (!localStorage.getItem(KEY) && !sessionStorage.getItem(KEY)) { var ok = localStorage.getItem('h1ref-key-' + aiCfg.p), sk = sessionStorage.getItem('h1ref-key-' + aiCfg.p); if (ok) localStorage.setItem(KEY, ok); else if (sk) sessionStorage.setItem(KEY, sk); } Object.keys(PROVIDERS).forEach(function (p) { localStorage.removeItem('h1ref-key-' + p); sessionStorage.removeItem('h1ref-key-' + p); }); } catch (e) {}
+  function aiKey() { try { return sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
   function setKey(k, remember) {
-    try {
-      sessionStorage.removeItem(keyName()); localStorage.removeItem(keyName());
-      if (k) (remember ? localStorage : sessionStorage).setItem(keyName(), k);
-    } catch (e) {}
+    try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); if (k) (remember ? localStorage : sessionStorage).setItem(KEY, k); } catch (e) {}
     paintAi();
+  }
+  /* 自动识别：先看 key 的格式；普通 sk- 开头的 key 同时去几家的 /models 试一下（不花钱），哪家接受就是哪家 */
+  var PROBE = ['deepseek', 'qwen', 'kimi', 'siliconflow', 'hunyuan', 'openai', 'qianfan'];
+  function guessByShape(k) {
+    if (/^sk-ant-/.test(k)) return 'claude';
+    if (/^sk-or-/.test(k)) return 'openrouter';
+    if (/^AIza[\w-]{20,}$/.test(k)) return 'gemini';
+    if (/^bce-v3\//.test(k)) return 'qianfan';
+    if (/^sk-(proj|svcacct|admin)-/.test(k)) return 'openai';
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k)) return 'doubao';
+    return null;
+  }
+  function detectProvider(k) {
+    var g = guessByShape(k); if (g) return Promise.resolve(g);
+    return new Promise(function (resolve) {
+      var left = PROBE.length, done = false;
+      PROBE.forEach(function (p) {
+        var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 12000);
+        fetch(PROVIDERS[p].url.replace(/chat\/completions$/, 'models'), { headers: { 'Authorization': 'Bearer ' + k }, signal: ctl.signal })
+          .then(function (r) { if (r.ok && !done) { done = true; resolve(p); } })
+          .catch(function () {})
+          .then(function () { clearTimeout(t); if (--left === 0 && !done) resolve(null); });
+      });
+    });
+  }
+  var detectRun = 0;
+  async function runDetect() {
+    var k = $('aiKey').value.trim(), box = $('aiDetect'), run = ++detectRun;
+    if (!k) { box.className = 'detect'; box.textContent = ''; return; }
+    box.className = 'detect wait'; box.textContent = '正在识别这是哪一家的 key…';
+    var p = await detectProvider(k);
+    if (run !== detectRun) return;
+    if (p) {
+      aiCfg.p = p; saveAi(); $('aiProv').value = p; paintAi(); fillAiHint();
+      box.className = 'detect ok'; box.textContent = '✓ 已识别：' + PROVIDERS[p].name + (aiModel() ? '（模型 ' + aiModel() + '）' : '') + (PROVIDERS[p].needModel && !aiModel() ? ' — ' + PROVIDERS[p].needModel : '');
+    } else {
+      box.className = 'detect no'; box.textContent = '✗ 没有识别出来：key 可能不对、已过期，或来自暂不支持的服务。也可以在“高级”里手动选择。';
+    }
   }
   function paintAi() {
     var b = studio.querySelector('.st-ai'); if (!b) return;
     b.classList.toggle('ok', !!aiKey());
-    b.innerHTML = 'AI：' + esc(prov().name.split(/[（ ]/)[0]) + '<i class="dot"></i>';
+    b.innerHTML = (aiKey() ? 'AI：' + esc(prov().name.split(/[（ ]/)[0]) : 'AI 设置') + '<i class="dot"></i>';
   }
-  function fillAiDlg() {
+  function fillAiHint() {
     var p = prov();
-    $('aiProv').value = aiCfg.p;
-    $('aiKey').value = aiKey();
-    var rem = false; try { rem = !!localStorage.getItem(keyName()); } catch (e) {}
-    $('aiRemember').checked = rem;
     $('aiModelIn').value = aiCfg.models[aiCfg.p] || ''; $('aiModelIn').placeholder = p.model || '模型名称';
     $('aiUrlIn').value = aiCfg.urls[aiCfg.p] || ''; $('aiUrlIn').placeholder = p.url || 'https://…/v1/chat/completions';
     $('aiUrlRow').hidden = p.kind === 'anthropic';
     var host = p.kind === 'anthropic' ? 'api.anthropic.com' : (aiUrl().match(/^https?:\/\/([^/]+)/) || [, '你填写的接口地址'])[1];
-    $('aiHint').innerHTML = (p.site ? '在 <b>' + esc(p.site) + '</b> 创建 API key。' : '') + 'key 只保存在你的浏览器里，只发送给 <b>' + esc(host) + '</b>；费用按你的账户计算。' + (p.needModel && !aiModel() ? '<br><b>' + esc(p.needModel) + '</b>' : '') + (p.kind === 'anthropic' ? '' : '<br>默认模型：' + esc(aiModel() || '（未填写）'));
+    $('aiHint').innerHTML = '支持：DeepSeek、通义千问、Kimi、豆包、硅基流动、百度千帆、腾讯混元、ChatGPT、Gemini、OpenRouter、Claude。<br>key 只保存在你的浏览器里' + (aiKey() ? '，只发送给 <b>' + esc(host) + '</b>' : '') + '；费用按你的账户计算。识别时会用 key 去几家官方接口查一下模型列表（不产生费用）。';
+  }
+  function fillAiDlg() {
+    $('aiProv').value = aiCfg.p;
+    $('aiKey').value = aiKey();
+    var rem = false; try { rem = !!localStorage.getItem(KEY); } catch (e) {}
+    $('aiRemember').checked = rem;
+    fillAiHint();
+    var box = $('aiDetect');
+    if (aiKey()) { box.className = 'detect ok'; box.textContent = '当前：' + prov().name + (aiModel() ? '（模型 ' + aiModel() + '）' : ''); } else { box.className = 'detect'; box.textContent = ''; }
     $('aiStat').textContent = ''; $('aiStat').className = 'stat';
   }
   function openAi() { fillAiDlg(); $('aiDlg').showModal(); }
   $('aiProv').innerHTML = Object.keys(PROVIDERS).map(function (k) { return '<option value="' + k + '">' + esc(PROVIDERS[k].name) + '</option>'; }).join('');
   $('aiProv').addEventListener('change', function () { aiCfg.p = this.value; saveAi(); fillAiDlg(); paintAi(); });
-  $('aiKey').addEventListener('input', function () { setKey(this.value.trim(), $('aiRemember').checked); });
+  $('aiKey').addEventListener('input', function () { setKey(this.value.trim(), $('aiRemember').checked); clearTimeout(runDetect.t); runDetect.t = setTimeout(runDetect, 500); });
   $('aiRemember').addEventListener('change', function () { setKey($('aiKey').value.trim(), this.checked); });
   $('aiModelIn').addEventListener('input', function () { aiCfg.models[aiCfg.p] = this.value.trim(); saveAi(); });
   $('aiUrlIn').addEventListener('input', function () { aiCfg.urls[aiCfg.p] = this.value.trim(); saveAi(); });
@@ -1321,6 +1367,7 @@
     if (e.code === 'nomodel') return prov().needModel || '请在「AI 设置 → 高级」里填写模型名称。';
     if (e.code === 'nourl') return '请在「AI 设置 → 高级」里填写接口地址。';
     if (e.code === 'refusal') return 'AI 没有完成这个请求，请换一种要求再试。';
+    if (e.code === 'aborted') return '已停止。';
     var s = e.status, detail = e.detail ? '（' + String(e.detail).slice(0, 120) + '）' : '';
     if (s === 401) return 'API key 不对，请检查后再试。' + detail;
     if (s === 402) return '账户余额不足（402），请先充值。';
@@ -1366,11 +1413,11 @@
   async function compatText(o) {
     var key = aiKey(), url = aiUrl(), model = aiModel();
     if (!key) throw fail('nokey'); if (!url) throw fail('nourl'); if (!model) throw fail('nomodel');
-    var body = { model: model, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: o.user }], max_tokens: o.maxTokens || 4000, temperature: 0.7, stream: !o.test };
+    var body = { model: model, messages: [{ role: 'system', content: o.system || SYSTEM }].concat(o.messages || [{ role: 'user', content: o.user }]), max_tokens: o.maxTokens || 4000, temperature: 0.7, stream: !o.test };
     if (o.test) body.messages = [{ role: 'user', content: o.user }];
     var res;
-    try { res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key }, body: JSON.stringify(body) }); }
-    catch (e) { var ne = new Error(e.message); ne.status = 0; throw ne; }
+    try { res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key }, body: JSON.stringify(body), signal: o.signal }); }
+    catch (e) { if (e.name === 'AbortError') throw fail('aborted'); var ne = new Error(e.message); ne.status = 0; throw ne; }
     if (!res.ok) {
       var txt = ''; try { txt = await res.text(); } catch (e) {}
       var msg = txt; try { var j = JSON.parse(txt); msg = (j.error && (j.error.message || j.error.code)) || j.message || j.msg || txt; } catch (e) {}
@@ -1379,7 +1426,7 @@
     if (o.test) { var tj = await res.json(); return { text: (tj.choices && tj.choices[0] && tj.choices[0].message && tj.choices[0].message.content) || '' }; }
     var reader = res.body.getReader(), dec = new TextDecoder(), buf = '', full = '';
     for (;;) {
-      var r = await reader.read(); if (r.done) break;
+      var r; try { r = await reader.read(); } catch (e) { if (e.name === 'AbortError') break; throw e; } if (r.done) break;
       buf += dec.decode(r.value, { stream: true });
       var i;
       while ((i = buf.indexOf('\n')) >= 0) {
@@ -1406,13 +1453,14 @@
   }
   async function claudeText(o) {
     var c = await claudeClient(), model = aiModel(), gen5 = /^claude-(opus|sonnet|haiku)-5/.test(model);
-    var body = { model: model, max_tokens: o.maxTokens ? Math.max(o.maxTokens * 2, 4000) : 8000, system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: o.user }] };
+    var body = { model: model, max_tokens: o.maxTokens ? Math.max(o.maxTokens * 2, 4000) : 8000, system: [{ type: 'text', text: o.system || SYSTEM, cache_control: { type: 'ephemeral' } }], messages: o.messages || [{ role: 'user', content: o.user }] };
     if (gen5) body.output_config = { effort: 'low' };
     var stream = /^claude-(opus|sonnet)-5-5/.test(model)
       ? c.beta.messages.stream(Object.assign({}, body, { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }))
       : c.messages.stream(body);
     if (o.onText) stream.on('text', o.onText);
-    var msg = await stream.finalMessage();
+    if (o.signal) o.signal.addEventListener('abort', function () { try { stream.abort(); } catch (e) {} });
+    var msg; try { msg = await stream.finalMessage(); } catch (e) { if (o.signal && o.signal.aborted) return { text: '' }; throw e; }
     if (msg.stop_reason === 'refusal') throw fail('refusal');
     var blocks = msg.content, fi = blocks.map(function (b) { return b.type; }).lastIndexOf('fallback');
     if (fi >= 0) blocks = blocks.slice(fi + 1);
@@ -1618,6 +1666,149 @@
     window.print();
   }
 
+  /* =====================================================================
+     8. 教学助手（聊天）：根据老师选的词（词汇篮或当前词）给教学建议；用「AI 设置」里的同一个 key
+     ===================================================================== */
+  var chat = { msgs: store.get('h1ref-chat', []), scope: 'cart', busy: null };
+  var CHAT_CHIPS = [
+    '为这些词设计一节 45 分钟的课（BOPPPS）',
+    '推荐 3 个适合这些词的课堂游戏',
+    '这些词的教学难点和学生常见错误',
+    '用一个生活情境把这些词串起来导入',
+    '写一段用这些词的简单对话（带拼音）',
+    'Gợi ý cách dạy những từ này cho học viên mới bắt đầu'
+  ];
+  var fab = document.createElement('button');
+  fab.className = 'chat-fab'; fab.id = 'chatFab'; fab.title = '教学助手：按你选的词给教学建议';
+  fab.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 5h16v11H9l-5 4V5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>教学助手</span>';
+  document.body.appendChild(fab);
+  var panel = document.createElement('aside');
+  panel.className = 'chat'; panel.id = 'chatPanel'; panel.hidden = true;
+  panel.innerHTML =
+    '<header class="chat-head"><div><b>教学助手</b><small>Teaching assistant · 按你选的词给建议</small></div><span class="sp"></span>' +
+    '<button class="chat-ic" data-chat="new" title="新对话">↺</button><button class="chat-ic" data-chat="close" title="关闭">✕</button></header>' +
+    '<div class="chat-ctx"><div class="seg"><button data-scope="cart">词汇篮 <b id="chatCartN"></b></button><button data-scope="word">当前词</button></div><div class="chat-words" id="chatWords"></div></div>' +
+    '<div class="chat-log" id="chatLog"></div>' +
+    '<div class="chat-chips" id="chatChips"></div>' +
+    '<form class="chat-in" id="chatForm"><textarea id="chatText" rows="2" placeholder="问问怎么教这些词…（中文 / Tiếng Việt / English 都可以）"></textarea>' +
+    '<button type="submit" class="btn" id="chatSend">发送</button></form>';
+  document.body.appendChild(panel);
+
+  function chatWords() {
+    if (chat.scope === 'cart' && cart.length) return cart.slice(0, 30);
+    return current ? [current] : (cart.length ? cart.slice(0, 30) : []);
+  }
+  function paintChatCtx() {
+    if (!cart.length && chat.scope === 'cart') chat.scope = 'word';
+    $('chatCartN').textContent = cart.length;
+    panel.querySelectorAll('[data-scope]').forEach(function (b) { b.classList.toggle('on', b.dataset.scope === chat.scope); });
+    var ws = chatWords();
+    $('chatWords').innerHTML = ws.length ? ws.map(function (w) { return '<span lang="zh">' + esc(w) + '</span>'; }).join('') + (chat.scope === 'cart' ? '<button class="chat-link" data-chat="cart">编辑词汇篮</button>' : '') : '<em>还没有选词：把词加入词汇篮，或打开一个词的页面。</em>';
+  }
+  function chatSystem() {
+    var ws = chatWords();
+    var info = ws.map(function (w) {
+      var r = LIST[IDX[w]], d = WORDS[w], parts = [w + ' ' + r[1] + '（' + (d && d.zh ? d.zh.slice(0, 2).join('；') : r[3]) + ' / ' + (d && d.en ? d.en.slice(0, 2).join('; ') : r[3]) + '）'];
+      if (d && d.bop && d.bop.b) parts.push('网站导入：' + d.bop.b);
+      if (d && d.act && d.act.length) parts.push('网站活动：' + d.act.map(function (a) { return (a.tag ? a.tag + '·' : '') + a.name; }).join('；'));
+      if (d && d.err && d.err[0]) parts.push('常见错误：✗' + d.err[0].x + ' → ✓' + d.err[0].v);
+      if (d && d.use && d.use.length) parts.push('搭配：' + d.use.slice(0, 3).join('；'));
+      return '- ' + parts.join(' | ');
+    }).join('\n');
+    return [
+      '你是“HSK1 教学参考”网站里的教学助手，帮助中文老师给零基础学生上 HSK 3.0 一级的课。',
+      '规则：',
+      '1. 用老师提问所用的语言回答（越南语就用越南语，中文就用中文，英文就用英文）。课堂用的中文例句、对话后面附拼音。',
+      '2. 建议要具体、能直接用在课堂上：步骤、时间、教具、板书、老师怎么问、学生做什么、怎么检查。',
+      '3. 给学生看的中文例句和对话只用 HSK1 词汇（见下面词表），句子短、简单。',
+      '4. 可以参考网站已有的教学资料（下面每个词后面的导入、活动、常见错误），但不要照抄，要补充新的想法。',
+      '5. 回答简洁，用 Markdown（小标题、列表、粗体）。不要长篇理论。',
+      '6. 与中文教学无关的问题，礼貌地把话题拉回到备课上。',
+      '',
+      ws.length ? '老师现在要教的词（' + ws.length + ' 个）：\n' + info : '老师还没有选词；可以先请老师说明要教哪些词。',
+      '',
+      'HSK1 词表（例句只用这些词）：' + LIST.map(function (r) { return r[0]; }).join('、')
+    ].join('\n');
+  }
+  function md(src) {
+    var lines = esc(src).split('\n'), out = [], list = null, table = null;
+    function inl(t) { return t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<i>$2</i>'); }
+    function close() { if (list) { out.push('</' + list + '>'); list = null; } if (table) { out.push('<table>' + table.join('') + '</table>'); table = null; } }
+    lines.forEach(function (l) {
+      var m;
+      if (/^\s*\|.*\|\s*$/.test(l)) {
+        if (/^\s*\|[\s:|-]+\|\s*$/.test(l)) return;
+        if (!table) { close(); table = []; }
+        table.push('<tr>' + l.trim().replace(/^\||\|$/g, '').split('|').map(function (c) { return '<td>' + inl(c.trim()) + '</td>'; }).join('') + '</tr>');
+        return;
+      }
+      if ((m = l.match(/^\s*#{1,6}\s+(.*)$/))) { close(); out.push('<h4>' + inl(m[1]) + '</h4>'); }
+      else if ((m = l.match(/^\s*[-*•]\s+(.*)$/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + inl(m[1]) + '</li>'); }
+      else if ((m = l.match(/^\s*\d+[.)、]\s*(.*)$/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + inl(m[1]) + '</li>'); }
+      else if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { close(); out.push('<hr>'); }
+      else if (/^\s*$/.test(l)) close();
+      else { close(); out.push('<p>' + inl(l) + '</p>'); }
+    });
+    close(); return out.join('');
+  }
+  function renderChat() {
+    var log = $('chatLog');
+    if (!chat.msgs.length) {
+      log.innerHTML = '<div class="chat-hello"><b>你好！我是教学助手。</b><p>先在上面选好要教的词（词汇篮或当前词），再问我怎么教，或点下面的建议。我会参考网站里每个词的导入、活动和易错点。</p>' + (aiKey() ? '' : '<p class="warn">还没有 API key：点 <button class="chat-link" data-chat="ai">AI 设置</button> 粘贴任意一家 AI 的 key 即可。</p>') + '</div>';
+    } else {
+      log.innerHTML = chat.msgs.map(function (m, i) {
+        if (m.role === 'user') return '<div class="msg me">' + esc(m.content).replace(/\n/g, '<br>') + '</div>';
+        return '<div class="msg ai' + (m.err ? ' err' : '') + '">' + (m.content ? md(m.content) : '<span class="dots"><i></i><i></i><i></i></span>') + (m.content && !m.err && !(chat.busy && i === chat.msgs.length - 1) ? '<button class="chat-copy" data-copy="' + i + '">复制</button>' : '') + '</div>';
+      }).join('');
+    }
+    $('chatChips').innerHTML = CHAT_CHIPS.map(function (c) { return '<button data-chip>' + esc(c) + '</button>'; }).join('');
+    $('chatSend').textContent = chat.busy ? '停止' : '发送';
+    $('chatSend').classList.toggle('stop', !!chat.busy);
+    log.scrollTop = log.scrollHeight;
+  }
+  function saveChat() { store.set('h1ref-chat', chat.msgs.filter(function (m) { return m.content && !m.err; }).slice(-30)); }
+  function openChat() { panel.hidden = false; document.body.classList.add('chat-open'); paintChatCtx(); renderChat(); setTimeout(function () { $('chatText').focus(); }, 50); }
+  function closeChat() { panel.hidden = true; document.body.classList.remove('chat-open'); }
+  async function sendChat(text) {
+    text = (text || '').trim(); if (!text || chat.busy) return;
+    if (!aiKey()) { toast('请先在「AI 设置」里粘贴 API key。'); return openAi(); }
+    chat.msgs.push({ role: 'user', content: text });
+    var reply = { role: 'assistant', content: '' }; chat.msgs.push(reply);
+    var ctl = new AbortController(); chat.busy = ctl; renderChat();
+    var history = chat.msgs.slice(0, -1).filter(function (m) { return m.content && !m.err; }).slice(-12).map(function (m) { return { role: m.role, content: m.content }; });
+    var t = 0;
+    try {
+      var res = await aiText({ system: chatSystem(), messages: history, maxTokens: 3000, signal: ctl.signal, onText: function (d) { reply.content += d; clearTimeout(t); t = setTimeout(renderChat, 40); } });
+      if (res && res.text && res.text.length >= reply.content.length) reply.content = res.text;
+      if (!reply.content) { reply.content = ctl.signal.aborted ? '（已停止）' : 'AI 没有返回内容，请再试一次。'; reply.err = !ctl.signal.aborted; }
+    } catch (e) {
+      if (!(e && e.code === 'aborted')) { reply.content = (reply.content ? reply.content + '\n\n' : '') + '⚠ ' + aiError(e); reply.err = true; }
+      else if (!reply.content) reply.content = '（已停止）';
+    }
+    chat.busy = null; clearTimeout(t); saveChat(); renderChat();
+  }
+  fab.addEventListener('click', function () { if (panel.hidden) openChat(); else closeChat(); });
+  panel.addEventListener('click', function (e) {
+    var el = e.target.closest('button'); if (!el) return;
+    if (el.dataset.scope) { chat.scope = el.dataset.scope; return paintChatCtx(); }
+    if (el.hasAttribute('data-chip')) return sendChat(el.textContent);
+    if (el.dataset.copy) { var txt = chat.msgs[+el.dataset.copy].content; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('已复制。'); }, function () { toast('复制失败。'); }); return; }
+    var a = el.dataset.chat;
+    if (a === 'close') return closeChat();
+    if (a === 'new') { if (chat.busy) chat.busy.abort(); chat.msgs = []; saveChat(); return renderChat(); }
+    if (a === 'cart') { closeChat(); return openStudio('cart'); }
+    if (a === 'ai') return openAi();
+  });
+  $('chatForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (chat.busy) { chat.busy.abort(); return; }
+    var ta = $('chatText'), v = ta.value; ta.value = ''; sendChat(v);
+  });
+  $('chatText').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('chatForm').requestSubmit(); } });
+  document.addEventListener('h1:render', function () { if (!panel.hidden) paintChatCtx(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden && !$('aiDlg').open && !showEl && studio.hidden) closeChat(); });
+  $('aiDlg').addEventListener('close', function () { if (!panel.hidden) renderChat(); });
+
   paintCounts();
-  window.H1studio = { open: openStudio, cart: function () { return cart.slice(); } };
+  window.H1studio = { open: openStudio, cart: function () { return cart.slice(); }, chat: openChat };
 })();

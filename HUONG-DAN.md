@@ -69,3 +69,21 @@ Phát âm dùng giọng đọc tiếng Trung của trình duyệt (Chrome / Edge
   - Nếu mở trang bằng `file://` thì không đọc được MP3; khi đó trang chỉ chèn hình loa và thông báo cho biết có bao nhiêu đoạn âm thanh chưa nhúng được.
   - Khi sửa thư viện này phải đọc/ghi ở dạng byte (latin1), không đọc/ghi như văn bản UTF‑8, nếu không phần nén ZIP bên trong sẽ hỏng và lệnh xuất bị treo.
 - Thêm hoặc sửa câu ví dụ thì chạy lại script: chỉ những câu chưa có file mới được tạo, rồi `data/audio.js` được ghi lại.
+
+## AI: một ô key, tự nhận nhà cung cấp
+- Chỉ lưu **một** key: `h1ref-key` trong localStorage nếu chọn “记住”, nếu không thì trong sessionStorage. Nhà cung cấp đã nhận ra lưu ở `h1ref-ai.p`.
+- Nhận theo dạng key:
+  - `sk-ant-` → Claude
+  - `sk-or-` → OpenRouter
+  - `AIza…` → Gemini
+  - `bce-v3/` → 百度千帆
+  - `sk-proj-` / `sk-svcacct-` → OpenAI
+  - mã dạng UUID → 豆包 (cần điền model ID trong 高级)
+- Các key `sk-…` còn lại: gọi `GET /models` song song tới DeepSeek, 通义千问, Kimi, 硅基流动, 腾讯混元, OpenAI, 千帆. Nhà nào trả 200 thì chọn nhà đó. Lệnh này không tốn phí; mỗi lần thử chờ tối đa 12 giây.
+- Mục “高级” vẫn cho chọn tay nhà cung cấp, model và địa chỉ API.
+
+## 教学助手 (chat)
+- Mở bằng nút nổi góc phải dưới, hoặc nút “教学助手” trên thanh của 词汇篮.
+- Ngữ cảnh là các từ trong giỏ (tối đa 30) hoặc từ đang xem. System prompt gồm cho mỗi từ: nghĩa, 导入, hoạt động, lỗi thường gặp, 搭配; kèm danh sách 300 từ HSK1, và yêu cầu trả lời bằng ngôn ngữ giáo viên dùng.
+- Câu trả lời hiện dần, có nút dừng. Hiển thị Markdown đơn giản (tiêu đề, danh sách, đậm, bảng). Lịch sử lưu ở `h1ref-chat` (30 tin gần nhất); mỗi lần gửi kèm 12 tin gần nhất.
+- Dùng chung `aiText({ system, messages, signal, onText })` với phần tạo bài tập.
