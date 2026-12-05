@@ -1,16 +1,23 @@
-# NOTES — trạng thái dự án (cập nhật 2026-12-05)
+# NOTES — trạng thái dự án (cập nhật 2026-12-05, phiên 2)
 
 ## Trạng thái hiện tại
-Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. Phiên gần nhất làm lại 2 mẫu slide cho trẻ em và đổi phông slide sang 宋体/楷体. Mọi thứ đã push lên GitHub Pages (commit 491fdae).
+Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. Phiên này làm lại 2 mẫu slide trẻ em theo phản hồi và thêm mẫu thứ ba `bubble` 粉蓝泡泡 (hồng-xanh).
 
 ## Đã làm trong phiên này
-- Thêm `data/syn-deep.js`: 42 nhóm cận nghĩa, mỗi nhóm có cách dùng, câu sai thường gặp và mẹo giảng. Nội dung hiện trên trang từ, ở slide 近义词辨析 và trong ngữ cảnh chat (commit 197be4b).
-- Thay mẫu `note`/`mag` bằng 2 mẫu mới. Giá trị cũ đã lưu được tự chuyển: `note` → `pop`, `mag` → `board`.
-  - `board` 黑板小课堂: kiểu bảng đen, chữ Hán trên ô pastel nghiêng.
-  - `pop` 绿野童趣: nền xanh lá + vàng, thẻ kem.
-- Sticker PNG trong suốt ở `img/stickers/`. Tranh là của người dùng, đã tách nền.
-- Phông slide: thân bài 宋体, tiêu đề 楷体; chữ Latin dùng 'Noto Serif','Cambria' đứng trước.
-- Đã kiểm tra: web preview và bản PPTX xuất ra, xem bằng PowerPoint ở các trang bìa, thẻ từ, 搭配, trò chơi.
+- Phản hồi của người dùng: slide chưa mềm/cute, mây và khung chữ bị che, cỡ chữ nhỏ và chìm vào nền. Người dùng muốn thêm phong cách hồng-xanh.
+- `board`: bỏ mây khỏi nền. Ghim nằm trên khung. Phấn và giẻ lau dời sang góc trái dưới. Góc bảng bo tròn hơn.
+- Vùng an toàn `AREA` + `fitArea()`: các slide dùng chung tự co vào vùng an toàn của từng mẫu. Các slide này là 课堂导入, 近义词, 对话, 3 trò chơi và 读一读. Nhờ vậy nội dung không đè lên khung bảng, máng phấn hay trang trí.
+- Cỡ chữ cho mẫu trẻ em (`th.kid`, hàm `Z(th, thường, trẻ_em)`):
+  - Nghĩa 19pt, ví dụ 20pt, pinyin 12pt.
+  - Hộp chữ nền sáng, chữ tối. Không còn chữ trắng trên nền cam hay xanh lá.
+- 课堂导入: nhãn hoạt động nằm trên viền thẻ để phần mô tả không bị cắt.
+- 读一读: khi ít từ, thẻ to hơn và căn giữa.
+- Mẫu mới `bubble` 粉蓝泡泡: nền xanh nhạt, các mảng hồng/xanh, bảng trắng bo tròn.
+  - Linh vật vẽ bằng canvas, có gradient 3D: chim tròn (`paintPuff`), bóng bay (`paintBalloons`), mây mặt cười (`paintCloudFace`).
+- PPTX: chữ Latin trong ô 楷体/宋体 được tách thành đoạn Cambria riêng. Lỗi giãn chữ kiểu "HSK 1 · 生词" đã hết.
+- Đã kiểm tra:
+  - Web: chụp bằng Chrome headless.
+  - PPTX: xuất cả 3 mẫu, render qua PowerPoint COM, xem các trang bìa, 课堂导入 và 搭配.
 
 ## Quyết định đã chốt
 - Mẫu cho trẻ em lấy từ vựng làm trung tâm, vì người dùng chê bản cũ rối.
@@ -20,13 +27,19 @@ Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. P
 - Ví dụ chỉ dùng từ HSK1, câu đơn giản. Ghi chú lỗi viết trung lập, không nhắm riêng học viên Việt.
 
 ## Việc dang dở / lỗi đã biết
-- Trong PPTX, chữ Latin trong ô dùng 楷体 bị giãn kiểu phông đánh máy, vì PowerPoint dùng một phông cho cả ô. Ví dụ: "HSK 1 · 生词", thẻ "吃 chī". Web không bị.
 - Chưa thử gọi AI thật với khoá hợp lệ; mới kiểm tra đường lỗi.
 - Batch từ 1–5 viết trước quy ước sau. Có thể dọn lại nếu người dùng muốn.
+- Trang đối thoại (AI) chưa xem với mẫu mới vì cần khoá API.
 
 ## Việc tiếp theo
-1. Chờ người dùng nhận xét 2 mẫu `board`/`pop`, rồi chỉnh theo phản hồi.
-2. (Tuỳ chọn) Sửa phông Latin trong PPTX: tách pinyin thành text run riêng dùng Cambria.
+1. Chờ người dùng nhận xét 3 mẫu `board` / `pop` / `bubble`, rồi chỉnh theo phản hồi.
+
+## Cách xem slide khi khung trình duyệt bị ẩn
+Khung trình duyệt thường ở trạng thái `document.hidden` nên ảnh chụp không cập nhật. Thay vào đó:
+- Tạo tạm `_cap.html`. Trang này đặt `localStorage` (giỏ từ, mẫu), nạp `index.html` trong iframe, gọi `H1studio.open('deck')` rồi chép các `.sl` ra ngoài.
+- Chụp bằng `chrome.exe --headless --screenshot --virtual-time-budget=9000`. Không truyền chữ Hán qua tham số dòng lệnh PowerShell.
+- PPTX: lấy `H1studio.lastPptx`, POST về một máy nhận nhỏ ở cổng 8771, rồi dùng PowerPoint COM `Slide.Export`.
+- Nhớ xoá `_cap.html` sau khi dùng.
 
 ## Lệnh
 - Xem trước: launch config `hsk1-giaovien` (`node tools/serve.js`, cổng 8770).
@@ -36,7 +49,7 @@ Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. P
 ## File quan trọng
 - `index.html`: tải script kèm `?v=` để phá cache; tăng số này khi sửa JS/CSS.
 - `app.js`: trang từ, tìm kiếm, phần 辨析.
-- `studio.js`: giỏ từ, slide (`STYLES`, `themeNow`, `background()`, `LAY.*`), xuất PPTX, bài tập, AI.
+- `studio.js`: giỏ từ, slide (`STYLES`, `themeNow`, `background()`, `LAY.*`, `AREA`/`fitArea`), xuất PPTX, bài tập, AI.
 - `data/words-NN.js`: dữ liệu 300 từ.
 - `data/syn-deep.js`: nhóm cận nghĩa.
 - `data/audio.js`: chỉ mục MP3.
