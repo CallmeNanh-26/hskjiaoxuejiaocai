@@ -18,7 +18,8 @@
   if (!words.length) words = sget('h1ref-cart', []).filter(function (w) { return IDX[w] != null; });
   if (!words.length) words = DEFAULT.slice();
 
-  var TEAMS = [{ em: '🐼', name: '熊猫队', c: '#4a73c9' }, { em: '🐰', name: '兔子队', c: '#dd7896' }, { em: '🐥', name: '小鸡队', c: '#d9a12a' }, { em: '🐱', name: '小猫队', c: '#4f9d62' }];
+  /* 队伍形象：img/animals/（从老师自己的 Gemini 十二生肖图里抠出来的） */
+  var TEAMS = [{ em: '🐯', pic: 'tiger', name: '老虎队', c: '#4a73c9' }, { em: '🐱', pic: 'cat', name: '小猫队', c: '#dd7896' }, { em: '🐥', pic: 'rooster', name: '小鸡队', c: '#d9a12a' }, { em: '🐶', pic: 'dog', name: '小狗队', c: '#4f9d62' }];
   var S = { n: Math.max(1, Math.min(4, +qs.get('t') || sget('h1g-teams', 2))), score: [0, 0, 0, 0], turn: 0, sound: sget('h1g-sound', true), game: qs.get('g') || '' };
 
   /* ---------- 词语信息 ---------- */
@@ -87,7 +88,7 @@
   function renderTeams(bump) {
     var el = document.getElementById('teams'); if (!el) return;
     el.innerHTML = TEAMS.slice(0, S.n).map(function (t, i) {
-      return '<div class="team' + (S.n > 1 && i === S.turn ? ' on' : '') + (bump === i ? ' bump' : '') + '" style="--tc:' + t.c + '"><span class="em">' + (S.n > 1 ? t.em : '⭐') + '</span>' + (S.n > 1 ? t.name : '全班') + ' <span class="st">★' + S.score[i] + '</span></div>';
+      return '<div class="team' + (S.n > 1 && i === S.turn ? ' on' : '') + (bump === i ? ' bump' : '') + '" style="--tc:' + t.c + '"><span class="em">' + (S.n > 1 ? '<img src="img/animals/' + t.pic + '.png" alt="">' : '⭐') + '</span>' + (S.n > 1 ? t.name : '全班') + ' <span class="st">★' + S.score[i] + '</span></div>';
     }).join('');
   }
   function addScore(i, n) { S.score[i] += n; renderTeams(i); }
@@ -108,39 +109,118 @@
     return out;
   }
   function choice(w, n, key) { var o = shuffle([w].concat(others(w, n - 1, key))); return { opts: o.map(key), a: o.indexOf(w) }; }
-  var KINDS = ['img', 'listen', 'py', 'cloze', 'mean', 'drill'];
+  /* 题型和难度：1 看图/听词 → 2 拼音/意思/听录音选 → 3 填空/想一想 */
+  var KINDS = ['img', 'listen', 'py', 'mean', 'dlisten', 'cloze', 'drill'];
+  var TIER = { img: 1, listen: 1, py: 2, mean: 2, dlisten: 2, cloze: 3, drill: 3 };
+  var PYRE = /^[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü\s'’·-]+$/;
+  function drills(w) {
+    return ((WORDS[w] || {}).drill || []).map(function (x, i) { return { d: x, i: i }; })
+      .filter(function (o) { return o.d.t === 'choice' && o.d.opts && o.d.opts.length >= 2 && o.d.opts[o.d.a] != null; });
+  }
+  function isListen(d) { return !!d.say || /听录音|听一听/.test(d.q); }
   function can(w, k) {
-    var d = WORDS[w] || {};
     if (k === 'img') return !!img(w);
     if (k === 'listen') return !!AUD[w];
     if (k === 'cloze') return !!exFor(w);
-    if (k === 'drill') return (d.drill || []).some(function (x) { return x.t === 'choice' && x.opts && x.opts.length >= 2; });
     return true;
   }
-  function makeQ(w, k, n) {
-    n = n || 4; var hz = function (x) { return x; }, c, q = { w: w, kind: k, cls: 'k' };
+  function makeQ(w, k, n, di) {
+    n = n || 4; var hz = function (x) { return x; }, c, q = { w: w, kind: k, cls: 'k', tier: TIER[k] };
     if (k === 'img') { c = choice(w, n, hz); q.tag = '看图选词'; q.html = '<img src="' + esc(img(w)) + '" alt=""><div class="ask">这是什么？</div>'; }
-    else if (k === 'listen') { c = choice(w, n, hz); q.tag = '听一听'; q.html = '<button class="say huge" data-say="' + esc(w) + '">🔊</button><div class="ask">听，是哪个词？</div>'; q.auto = w; }
+    else if (k === 'listen') { c = choice(w, n, hz); q.tag = '听一听'; q.auto = w; q.listen = w; q.html = '<button class="say huge" data-say="' + esc(w) + '" title="再听一遍">🔊</button><div class="ask">听，是哪个词？</div>'; }
     else if (k === 'py') { c = choice(w, n, py); q.tag = '读一读'; q.cls = 'p'; q.html = '<div class="word hz">' + esc(w) + '</div><div class="ask">怎么读？</div>'; }
     else if (k === 'mean') { c = choice(w, n, mean); q.tag = '猜意思'; q.cls = 'e'; q.html = '<div class="word hz">' + esc(w) + '</div><div class="ask">是什么意思？ What does it mean?</div>'; }
     else if (k === 'cloze') {
       var x = exFor(w); c = choice(w, n, hz); q.tag = '填一填'; q.after = x.zh;
       q.html = '<div class="sent">' + x.zh.split(' ').map(function (t) { return t === w ? '<u>　</u>' : esc(t); }).join('') + '</div><div class="ask" style="font-weight:400;color:var(--ink2)">' + esc(x.en) + '</div>';
-    } else if (k === 'drill') {
-      var ds = (WORDS[w].drill || []).filter(function (x) { return x.t === 'choice' && x.opts && x.opts.length >= 2; }), dq = pick(ds), o = shuffle(dq.opts.map(function (t, i) { return { t: t, ok: i === dq.a }; }));
-      c = { opts: o.map(function (x) { return x.t; }), a: o.map(function (x) { return x.ok; }).indexOf(true) }; q.tag = '想一想'; q.why = dq.why;
-      q.html = '<div class="sent">' + esc(dq.q).replace(/_{2,}|（\s*）/g, '<u>　</u>') + '</div>';
+    } else {
+      var all = drills(w), hit = all.filter(function (o) { return o.i === di; })[0] || pick(all), dq = hit.d;
+      var right = dq.opts[dq.a], wrong = shuffle(dq.opts.filter(function (t, i) { return i !== dq.a; })).slice(0, Math.max(1, n - 1));
+      var o = shuffle([right].concat(wrong));
+      c = { opts: o, a: o.indexOf(right) }; q.why = dq.why;
+      if (o.every(function (t) { return PYRE.test(t); })) q.cls = 'p';
+      var sent = '<div class="sent">' + esc(dq.q).replace(/_{2,}|（\s*）/g, '<u>　</u>') + '</div>';
+      if (k === 'dlisten') {
+        var txt = dq.say || w; q.tag = '听一听'; q.auto = txt; q.listen = txt; q.after = txt;
+        q.html = '<button class="say huge" data-say="' + esc(txt) + '" title="再听一遍">🔊</button>' + sent + '<div class="ask small">听不清？点 🔊 再听一遍</div>';
+      } else { q.tag = '想一想'; q.html = sent; }
     }
     q.opts = c.opts; q.a = c.a; return q;
   }
-  function qList(n, kinds, nOpt) {
-    kinds = kinds || KINDS; var out = [], ws = shuffle(words), i = 0;
-    while (out.length < n && i < n * 12) {
-      var w = ws[i % ws.length], ks = shuffle(kinds.filter(function (k) { return can(w, k); }));
-      if (ks.length) out.push(makeQ(w, ks[0], nOpt));
-      i++; if (i % ws.length === 0) ws = shuffle(words);
+  /* 题目“规格”：同一个词的同一种题型、同一道 drill 只出一次 */
+  function specs(kinds) {
+    var out = [], seen = {};
+    function add(o) { if (seen[o.sig]) return; seen[o.sig] = 1; o.tier = TIER[o.k]; out.push(o); }
+    /* 同一个答案只考一次：“看字选拼音”和“听录音选拼音”、“听一听”和“听录音选汉字”随机留一个 */
+    words.forEach(function (w) {
+      shuffle(kinds).forEach(function (k) {
+        if (k === 'drill' || k === 'dlisten') {
+          drills(w).forEach(function (o) {
+            var lis = isListen(o.d); if ((k === 'dlisten') !== lis) return;
+            /* “听录音，选汉字”和“听一听”其实是同一道题 */
+            var ans = o.d.opts[o.d.a], sig = lis && ans === w ? w + '|listen' : lis && ans === py(w) ? w + '|py' : w + '|d' + o.i;
+            add({ w: w, k: k, di: o.i, sig: sig });
+          });
+        } else if (can(w, k)) add({ w: w, k: k, sig: w + '|' + k });
+      });
+    });
+    return out;
+  }
+  /* 尽量不让同一个词连着出现 */
+  function spread(list, key) {
+    var rest = shuffle(list), out = [];
+    while (rest.length) {
+      var last = out.length ? key(out[out.length - 1]) : null, j = 0;
+      while (j < rest.length && key(rest[j]) === last) j++;
+      out.push(rest.splice(j < rest.length ? j : 0, 1)[0]);
     }
     return out;
+  }
+  /* 按难度分配名额：每个难度都有题，数量按比例 */
+  function quota(groups, n) {
+    var ts = Object.keys(groups).sort(), total = 0, q = {}, used = 0;
+    ts.forEach(function (t) { total += groups[t].length; });
+    n = Math.min(n, total);
+    ts.forEach(function (t) { q[t] = Math.min(groups[t].length, Math.max(1, Math.floor(n * groups[t].length / total))); used += q[t]; });
+    while (used > n) { var big = ts.filter(function (t) { return q[t] > 1; }).sort(function (a, b) { return q[b] - q[a]; })[0]; if (!big) break; q[big]--; used--; }
+    while (used < n) { var room = ts.filter(function (t) { return q[t] < groups[t].length; }).sort(function (a, b) { return (groups[b].length - q[b]) - (groups[a].length - q[a]); })[0]; if (!room) break; q[room]++; used++; }
+    return ts.map(function (t) { return { t: +t, list: groups[t], n: q[t] }; });
+  }
+  /* 在一个难度里挑 n 个：先轮着照顾不同的词 */
+  function takeSpread(list, n, wOf) {
+    var byW = {}, out = [];
+    shuffle(list).forEach(function (o) { var w = wOf(o); (byW[w] = byW[w] || []).push(o); });
+    var ws = shuffle(Object.keys(byW));
+    while (out.length < n) { var before = out.length; ws.forEach(function (w) { if (out.length < n && byW[w].length) out.push(byW[w].shift()); }); if (out.length === before) break; }
+    return out;
+  }
+  /* 不重复、从易到难的题目列表 */
+  function qList(n, kinds, nOpt) {
+    var G = {}; specs(kinds || KINDS).forEach(function (o) { (G[o.tier] = G[o.tier] || []).push(o); });
+    var out = [];
+    quota(G, n).forEach(function (p) { out = out.concat(spread(takeSpread(p.list, p.n, function (o) { return o.w; }), function (o) { return o.w; })); });
+    return out.map(function (o) { return makeQ(o.w, o.k, nOpt, o.di); });
+  }
+  /* 拔河：两边每一题题型、难度相同，词不同 */
+  function qPairs(n, kinds, nOpt) {
+    var G = {};
+    specs(kinds).forEach(function (o) { var key = o.tier + '|' + o.k; (G[key] = G[key] || []).push(o); });
+    var P = {};
+    Object.keys(G).forEach(function (key) {
+      var rest = shuffle(G[key]);
+      while (rest.length >= 2) {
+        var a = rest.shift(), j = 0;
+        while (j < rest.length && rest[j].w === a.w) j++;
+        if (j >= rest.length) continue; /* 只剩同一个词的题，不配对 */
+        var b = rest.splice(j, 1)[0], t = a.tier;
+        (P[t] = P[t] || []).push(Math.random() < 0.5 ? [a, b] : [b, a]);
+      }
+    });
+    var out = [];
+    quota(P, n).forEach(function (p) { out = out.concat(spread(takeSpread(p.list, p.n, function (x) { return x[0].k; }), function (x) { return x[0].k; })); });
+    /* 同一边尽量不连着考同一个词：必要时把这一对左右交换 */
+    for (var i = 1; i < out.length; i++) if (out[i][0].w === out[i - 1][0].w || out[i][1].w === out[i - 1][1].w) out[i] = [out[i][1], out[i][0]];
+    return out.map(function (pr) { return pr.map(function (o) { return makeQ(o.w, o.k, nOpt, o.di); }); });
   }
   function qHTML(q) {
     return '<div class="prompt">' + q.html + '</div><div class="opts">' + q.opts.map(function (o, i) { return '<button class="opt ' + q.cls + '" data-i="' + i + '">' + esc(o) + '</button>'; }).join('') + '</div>';
@@ -176,9 +256,9 @@
   var CARDS = [
     ['flash', '🃏', '闪卡', '看图 / 看字 / 听音，翻面看答案。“认识”和“还不会”分开，不会的会再出现。', '全班 · 热身', '#e3ecfd', '#6f9bea', '#4a73c9'],
     ['quest', '🗺️', '闯关寻宝', '小恐龙沿着地图前进。答对一题就打开宝箱拿星星或小任务，解锁下一关；答错由下一队抢答。', '分队 · 闯关', '#fff3cf', '#ffd66b', '#b8860b'],
-    ['tug', '🪢', '拔河大赛', '两队各一半屏幕，同时抢答。答对一题把绳子往自己这边拉一格，答错要等一下。', '两队 · 对战', '#fde4ec', '#f4a6bd', '#c45a7c'],
+    ['tug', '🪢', '拔河大赛', '两队各一半屏幕，同时答题，题型难度一样、从易到难。每题和全场都有时间限制，答对把绳子拉过来一格。', '两队 · 对战', '#fde4ec', '#f4a6bd', '#c45a7c'],
     ['memory', '🎴', '翻牌配对', '翻两张牌：汉字配图片（或拼音）。配对成功得星并朗读，没配上换下一队。', '分队 · 记忆', '#e2f4e5', '#79c38a', '#3f8a52'],
-    ['mole', '🐹', '听音打地鼠', '听读音，打出写着这个词的地鼠。每队 30 秒，看谁打得多。', '分队 · 听力', '#f1e8ff', '#b79cf0', '#7a5cc4']
+    ['mole', '🐭', '听音打地鼠', '听读音，打出举着这个词的小老鼠。每队 30 秒，看谁打得多。', '分队 · 听力', '#f1e8ff', '#b79cf0', '#7a5cc4']
   ];
   function hub() {
     S.game = '';
@@ -286,24 +366,91 @@
   }
 
   /* ================= 拔河 ================= */
+  /* 两边同时答题：第 i 题题型、难度一样（词不同），从易到难，题目不重复。
+     每题限时（按难度），全场限时 = 题数 × 每题时间 × 0.75。先拉过 WIN 格赢；时间到看绳子在哪边。 */
+  var TUG_SEC = { 1: 10, 2: 13, 3: 18 };
   function tug() {
-    var WIN = 5, pos = 0, T = [0, 1], seq = [qList(30, ['img', 'py', 'mean', 'cloze', 'drill'], 3), qList(30, ['img', 'py', 'mean', 'cloze', 'drill'], 3)], qi = [0, 0], got = [0, 0], over = false;
-    var st = frame('<div class="tug"><div class="rope panel"><div class="zone l"></div><div class="zone r"></div><div class="line"></div><div class="grp" id="grp"><div class="cord"></div><div class="knot"></div><div class="pl l">' + TEAMS[0].em + '</div><div class="pl r">' + TEAMS[1].em + '</div></div></div>' +
-      '<div class="sides">' + T.map(function (t) { return '<div class="side panel" id="side' + t + '" style="--tc:' + TEAMS[t].c + '"></div>'; }).join('') + '</div></div>');
     if (S.n < 2) { S.n = 2; renderTeams(); }
-    function side(t) {
-      var el = document.getElementById('side' + t), q = seq[t][qi[t] % seq[t].length]; qi[t]++;
-      delete el.dataset.done;
-      el.innerHTML = '<h3><span>' + TEAMS[t].em + ' ' + TEAMS[t].name + '</span><span>✔ ' + got[t] + '</span></h3>' + qHTML(q).replace(/<div class="ask">[^<]*<\/div>/, '');
-      q.auto = null;
-      bindQ(el, q, function () {
-        if (over) return; got[t]++; pos += t === 0 ? -1 : 1;
-        document.getElementById('grp').style.transform = 'translateX(' + (pos * 8) + '%)';
-        if (Math.abs(pos) >= WIN) { over = true; addScore(t, 3); later(function () { result(TEAMS[t].em + ' ' + TEAMS[t].name + ' 赢了！', '答对 ' + got[0] + ' : ' + got[1] + '，获胜队 +3 ★'); }, 900); return; }
-        later(function () { side(t); }, 500);
-      }, function () { el.classList.add('cool'); later(function () { el.classList.remove('cool'); }, 1500); });
+    var M = Math.max(6, Math.min(14, words.length * 2)), PR = qPairs(M, ['img', 'py', 'mean', 'dlisten', 'cloze', 'drill'], 3);
+    M = PR.length;
+    if (M < 3) {
+      frame('<div class="result panel"><div class="trophy">🪢</div><h2>词语太少了</h2><p class="hint" style="font-size:2.6vmin">拔河至少需要 3 个词（两边题目不重复）。请回首页多加几个词。</p><button class="btn" data-act="home">回首页</button></div>');
+      return;
     }
-    side(0); side(1);
+    var WIN = Math.max(3, Math.min(5, Math.ceil(M / 2))), sum = 0;
+    PR.forEach(function (p) { sum += TUG_SEC[p[0].tier] || 12; });
+    var TOTAL = Math.max(45, Math.round(sum * 0.75 / 5) * 5);
+    function mmss(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+    var tiers = PR.map(function (p) { return p[0].tier; });
+    frame('<div class="result panel tug-intro"><div class="duo"><img src="img/animals/' + TEAMS[0].pic + '.png" alt=""><span>VS</span><img src="img/animals/' + TEAMS[1].pic + '.png" alt=""></div>' +
+      '<h2>' + TEAMS[0].name + ' 对 ' + TEAMS[1].name + '</h2>' +
+      '<ul class="rules"><li>每队 <b>' + M + '</b> 题，两边题型、难度一样，从易到难</li><li>每题限时 <b>' + TUG_SEC[tiers[0]] + '–' + TUG_SEC[tiers[tiers.length - 1]] + '</b> 秒，答错或超时不拉绳</li><li>全场 <b>' + mmss(TOTAL) + '</b>，先拉过 <b>' + WIN + '</b> 格获胜；时间到看绳子在哪边</li></ul>' +
+      '<button class="btn yellow" id="start">开始拔河 ▶</button></div>');
+    document.getElementById('start').addEventListener('click', play);
+
+    function play() {
+      var pos = 0, got = [0, 0], qi = [-1, -1], cur = [null, null], dl = [0, 0], lim = [1, 1], wait = [false, false], over = false, end = Date.now() + TOTAL * 1000;
+      frame('<div class="tug"><div class="rope panel"><div class="zone l"></div><div class="zone r"></div><div class="line"></div>' +
+        '<div class="clock" id="clock">⏱ ' + mmss(TOTAL) + '</div>' +
+        '<div class="grp" id="grp"><div class="cord"></div><div class="knot"></div></div>' +
+        '<div class="pl l"><img src="img/animals/' + TEAMS[0].pic + '.png" alt=""></div><div class="pl r"><img src="img/animals/' + TEAMS[1].pic + '.png" alt=""></div></div>' +
+        '<div class="sides">' + [0, 1].map(function (t) { return '<div class="side panel" id="side' + t + '" style="--tc:' + TEAMS[t].c + '"></div>'; }).join('') + '</div></div>');
+      function head(t) {
+        return '<h3><span>' + TEAMS[t].em + ' ' + TEAMS[t].name + '</span><span class="qn">第 ' + Math.min(qi[t] + 1, M) + ' / ' + M + ' 题</span><span>✔ ' + got[t] + '</span></h3>' +
+          '<div class="qtime"><i id="qt' + t + '"></i></div>';
+      }
+      function side(t) {
+        if (over) return;
+        var el = document.getElementById('side' + t); qi[t]++; wait[t] = false;
+        el.classList.remove('cool', 'late');
+        if (qi[t] >= M) {
+          cur[t] = null;
+          el.innerHTML = head(t) + '<div class="waitmsg">答完啦！<br><small>等一等对方……</small></div>';
+          if (qi[1 - t] >= M) finish();
+          return;
+        }
+        var q = PR[qi[t]][t]; cur[t] = q; delete el.dataset.done;
+        el.innerHTML = head(t) + qHTML(q).replace(/<div class="ask[^"]*">[^<]*<\/div>/g, '');
+        q.auto = null; /* 两边同时出题，不自动播放，学生自己点 🔊 */
+        lim[t] = (TUG_SEC[q.tier] || 12) * 1000; dl[t] = Date.now() + lim[t];
+        bindQ(el, q, function () {
+          if (over) return; wait[t] = true; got[t]++; pos += t === 0 ? -1 : 1; pull(t);
+          if (Math.abs(pos) >= WIN) return finish();
+          later(function () { side(t); }, 700);
+        }, function () { miss(t, '答错了'); });
+      }
+      function miss(t, why) {
+        var el = document.getElementById('side' + t), q = cur[t]; if (!q || wait[t]) return;
+        wait[t] = true; el.dataset.done = 1; el.classList.add(why === '超时' ? 'late' : 'cool');
+        var r = el.querySelector('.opt[data-i="' + q.a + '"]'); if (r) r.classList.add('right');
+        var tag = document.createElement('div'); tag.className = 'stamp'; tag.textContent = why; el.appendChild(tag);
+        if (why === '超时') sfx('bad');
+        later(function () { side(t); }, 1400);
+      }
+      function pull(t) {
+        document.getElementById('grp').style.transform = 'translateX(' + (pos * (36 / WIN)) + '%)';
+        var p = document.querySelector('.rope .pl.' + (t ? 'r' : 'l')); if (p) { p.classList.remove('heave'); void p.offsetWidth; p.classList.add('heave'); }
+      }
+      function finish() {
+        if (over) return; over = true; clearTimers();
+        var w = pos < 0 ? 0 : pos > 0 ? 1 : -1, sub = '答对 ' + got[0] + ' : ' + got[1];
+        if (w >= 0) { addScore(w, 3); later(function () { result(TEAMS[w].em + ' ' + TEAMS[w].name + ' 赢了！', sub + '，获胜队 +3 ★'); }, 900); }
+        else { addScore(0, 1); addScore(1, 1); later(function () { result('平局！', sub + '，两队各 +1 ★'); }, 900); }
+      }
+      every(function () {
+        if (over) return;
+        var now = Date.now(), left = (end - now) / 1000, ck = document.getElementById('clock');
+        ck.textContent = '⏱ ' + mmss(left); ck.classList.toggle('hot', left <= 10);
+        if (left <= 0) { ck.textContent = '⏱ 时间到'; return finish(); }
+        [0, 1].forEach(function (t) {
+          var bar = document.getElementById('qt' + t); if (!cur[t] || !bar) return;
+          if (wait[t]) return;
+          var f = Math.max(0, (dl[t] - now) / lim[t]); bar.style.width = (f * 100) + '%'; bar.classList.toggle('hot', f < 0.3);
+          if (f <= 0) miss(t, '超时');
+        });
+      }, 100);
+      side(0); side(1);
+    }
   }
 
   /* ================= 翻牌配对 ================= */
@@ -344,13 +491,13 @@
   function mole() {
     var SEC = 30, pool = words.length >= 3 ? words : words.concat(others(words[0], 3, function (x) { return x; }));
     function intro() {
-      frame('<div class="result panel"><div class="trophy">🐹</div><h2>' + teamName(S.turn) + ' 准备！</h2><p class="hint" style="font-size:2.6vmin">听读音，打出写着这个词的地鼠。' + SEC + ' 秒，打对一只得 1 颗星。</p><button class="btn yellow" id="start">开始 ▶</button></div>');
+      frame('<div class="result panel"><div class="trophy"><img src="img/animals/mouse.png" alt="" style="height:22vmin"></div><h2>' + teamName(S.turn) + ' 准备！</h2><p class="hint" style="font-size:2.6vmin">听读音，打出举着这个词的小老鼠。' + SEC + ' 秒，打对一只得 1 颗星。</p><button class="btn yellow" id="start">开始 ▶</button></div>');
       document.getElementById('start').addEventListener('click', play);
     }
     function play() {
       var who = S.turn, hits = 0, target = null, tleft = SEC, showPy = false;
       var st = frame('<div class="mole-top"><button class="say" id="again">🔊</button><span class="big" id="tgt">听一听</span><div class="timer"><i id="bar" style="width:100%"></i></div><span class="big">' + (S.n > 1 ? TEAMS[who].em + ' ' : '') + '<span id="hits">0</span> 只</span><button class="btn ghost sm" id="pyb">显示拼音</button></div>' +
-        '<div class="field">' + Array.apply(null, Array(9)).map(function (x, i) { return '<div class="hole"><button class="mole" data-h="' + i + '"><span class="eyes"><i></i><i></i></span><span class="hz"></span></button></div>'; }).join('') + '</div>');
+        '<div class="field">' + Array.apply(null, Array(9)).map(function (x, i) { return '<div class="hole"><button class="mole" data-h="' + i + '"><img src="img/animals/mouse.png" alt="" draggable="false"><span class="sign hz"></span><span class="pow">💫</span></button></div>'; }).join('') + '</div>');
       var moles = st.querySelectorAll('.mole');
       function newTarget() { var t; do { t = pick(pool); } while (t === target && pool.length > 1); target = t; say(t); st.querySelector('#tgt').textContent = showPy ? py(t) : '听一听'; }
       st.querySelector('#again').addEventListener('click', function () { say(target); });

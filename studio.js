@@ -1474,7 +1474,7 @@
     var here = location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '');
     return (/^https?:/.test(here) && !/localhost|127\.0\.0\.1/.test(location.hostname) ? here : PAGES) + q;
   }
-  var GAME_CARDS = [['flash', '🃏', '闪卡', '看图、看字、听音'], ['quest', '🗺️', '闯关寻宝', '答对开宝箱，解锁下一关'], ['tug', '🪢', '拔河大赛', '两队同屏抢答'], ['memory', '🎴', '翻牌配对', '汉字配图片'], ['mole', '🐹', '听音打地鼠', '听音找词，30 秒']];
+  var GAME_CARDS = [['flash', '🃏', '闪卡', '看图、看字、听音'], ['quest', '🗺️', '闯关寻宝', '答对开宝箱，解锁下一关'], ['tug', '🪢', '拔河大赛', '两队同屏抢答，限时'], ['memory', '🎴', '翻牌配对', '汉字配图片'], ['mole', '🐭', '听音打地鼠', '听音找词，30 秒']];
   function gamesSlide(th) {
     var e = []; tagEl(e, th, '游戏时间 · Game time');
     e.push(caps(5.0, 0.64, 4.5, 0.3, 'CLICK A GAME TO OPEN', th, { align: 'right', ls: 2 }));
@@ -1490,7 +1490,7 @@
       e.push({ t: 'link', x: x, y: y, w: cw, h: ch, url: gameUrl(g[0]), href: gameUrl(g[0], true), tip: g[2] });
     });
     e.push(T(0.5, 5.0, 9, 0.22, '所有游戏：' + gameUrl('').split('?')[0] + '（链接里已带上本课的 ' + cart.length + ' 个词）', { size: 8, color: th.ink2, font: 'py', align: 'center', valign: 'middle' }));
-    return { kind: 'games', els: e, notes: '点击卡片在浏览器里打开游戏（需要联网）。\n闪卡：热身 / 复习；闯关寻宝：分队答题开宝箱；拔河大赛：两队同屏抢答；翻牌配对：汉字配图片；听音打地鼠：听力。\n游戏首页：' + gameUrl('') };
+    return { kind: 'games', els: e, notes: '点击卡片在浏览器里打开游戏（需要联网）。\n闪卡：热身 / 复习；闯关寻宝：分队答题开宝箱；拔河大赛：两队同屏答题（题目从易到难、两边难度一样、每题和全场限时）；翻牌配对：汉字配图片；听音打地鼠：听力。\n游戏首页：' + gameUrl('') };
   }
   /* 闪卡（PPT 里直接用）：先看图（没有图就看英文意思），点击 / 下一页出汉字、拼音 */
   function flashSlide(I, k, n, th) {

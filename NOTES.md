@@ -1,4 +1,4 @@
-# NOTES — trạng thái dự án (cập nhật 2026-12-06)
+# NOTES — trạng thái dự án (cập nhật 2026-12-05)
 
 ## Trạng thái hiện tại
 Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. Có 3 mẫu slide trẻ em: `board`, `pop`, `bubble`. Phiên này thêm trang game tương tác `games.html`, gắn vào slide bằng link.
@@ -19,6 +19,24 @@ Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. C
     - PPTX dùng ảnh trong suốt gắn hyperlink, trỏ tới GitHub Pages. Khi chạy ở localhost cũng trỏ về Pages.
   - Phần `flash` 闪卡 (mặc định tắt): ảnh → ？, bấm thì hiện chữ Hán, pinyin và 🔊. Bản PPTX tự tách thành trang câu hỏi và trang đáp án.
   - Bảng 课件 có thêm nút 🎮 游戏乐园.
+- Vòng chỉnh game (theo phản hồi người dùng):
+  - Câu hỏi không lặp lại. Mỗi câu có một mã `sig` (từ + dạng câu, hoặc từ + số thứ tự câu `drill`).
+    - Hai câu cùng đáp án chỉ giữ một, chọn ngẫu nhiên: "nhìn chữ chọn pinyin" với "nghe chọn pinyin"; "听一听" với "听录音选汉字".
+    - Thứ tự từ dễ đến khó, xếp theo mức `TIER`: 1 = img/listen; 2 = py/mean/dlisten; 3 = cloze/drill. Hàm `qList` lo việc này.
+  - Câu `drill` có "听录音" hoặc trường `say` thành dạng `dlisten`, kèm nút 🔊 để nghe lại.
+    - Nội dung đọc lấy từ `say` nếu có, không thì đọc chính từ đó.
+    - Đáp án là pinyin thì hiển thị bằng font pinyin.
+  - 拔河:
+    - `qPairs` ghép từng cặp câu cho hai bên: cùng dạng, cùng độ khó, khác từ. Cặp nào hai bên cùng một từ thì đổi chỗ.
+    - Số câu mỗi bên M = 2 × số từ, giới hạn trong khoảng 6–14.
+    - Giờ cho mỗi câu: 10 / 13 / 18 giây theo độ khó.
+    - Giờ cả trận = tổng giờ các câu × 0,75, ít nhất 45 giây.
+    - Kéo được WIN = ceil(M/2) nấc (trong khoảng 3–5) là thắng. Hết giờ thì xem dây đang lệch về bên nào; dây ở giữa là hoà, mỗi đội +1.
+    - Sai hoặc hết giờ: hiện đáp án đúng, đóng dấu "答错了" / "超时" rồi sang câu mới. Không kéo dây.
+  - Nhân vật: cắt từ ảnh 12 con giáp Gemini của người dùng, lưu ở `img/animals/` (mouse, tiger, cat, rooster, dog, pig, monkey).
+    - Đội: 🐯 老虎队, 🐱 小猫队, 🐥 小鸡队, 🐶 小狗队.
+    - 打地鼠: chú chuột xám cầm bảng chữ.
+    - Script cắt nền: dùng numpy "loang" từ mép ảnh trên nền trắng, rồi viền trắng kiểu sticker. Không dùng `ImageDraw.floodfill` vì không chạy với ảnh này.
 - Gotcha: pptxgen không escape `&` trong URL hyperlink. Phải truyền `&amp;`, nếu không slide mất layout/nền.
 - Đã kiểm tra:
   - Chụp từng trò bằng Chrome headless, có bấm tự động.
@@ -38,7 +56,7 @@ Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. C
 - Trang đối thoại (AI) chưa xem với mẫu mới vì cần khoá API.
 
 ## Việc tiếp theo
-1. Chờ người dùng thử 5 trò và slide 游戏时间 / 闪卡, rồi chỉnh theo phản hồi.
+1. Chờ người dùng thử bản 拔河 có giới hạn giờ và chú chuột mới, rồi chỉnh theo phản hồi. Có thể dùng thêm các con giáp còn lại cho 闯关 / màn kết quả.
 2. (Tuỳ chọn) Có thể thêm trò khác như 幸运转盘 (vòng quay) hoặc 随机点名 (gọi tên ngẫu nhiên); thêm mã QR để học sinh mở trên điện thoại.
 
 ## Cách xem slide khi khung trình duyệt bị ẩn
@@ -46,7 +64,7 @@ Khung trình duyệt thường ở trạng thái `document.hidden` nên ảnh ch
 - Tạo tạm `_cap.html`. Trang này đặt `localStorage` (giỏ từ, mẫu), nạp `index.html` trong iframe, gọi `H1studio.open('deck')` rồi chép các `.sl` ra ngoài.
 - Chụp bằng `chrome.exe --headless --screenshot --virtual-time-budget=9000`. Không truyền chữ Hán qua tham số dòng lệnh PowerShell.
 - PPTX: lấy `H1studio.lastPptx`, POST về một máy nhận nhỏ ở cổng 8771, rồi dùng PowerPoint COM `Slide.Export`.
-- Game: `_gcap.html` nạp `games.html` trong iframe 1280×720 và bấm theo kịch bản (mở ô, chọn đáp án, mở rương…).
+- Game: `_gcap.html?p=<query games.html đã encode>&start=1` nạp `games.html` trong iframe, bấm 开始 rồi chụp. Kiểm tra logic thì mở tab nền riêng; đừng dùng tab người dùng đang bấm.
 - Nhớ xoá `_cap.html` và `_gcap.html` sau khi dùng.
 
 ## Lệnh
