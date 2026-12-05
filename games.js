@@ -19,8 +19,8 @@
   if (!words.length) words = DEFAULT.slice();
 
   /* 队伍形象：img/animals/（从老师自己的 Gemini 十二生肖图里抠出来的） */
-  var TEAMS = [{ em: '🐯', pic: 'tiger', name: '老虎队', c: '#4a73c9' }, { em: '🐱', pic: 'cat', name: '小猫队', c: '#dd7896' }, { em: '🐥', pic: 'rooster', name: '小鸡队', c: '#d9a12a' }, { em: '🐶', pic: 'dog', name: '小狗队', c: '#4f9d62' }];
-  var S = { n: Math.max(1, Math.min(4, +qs.get('t') || sget('h1g-teams', 2))), score: [0, 0, 0, 0], turn: 0, sound: sget('h1g-sound', true), game: qs.get('g') || '' };
+  var TEAMS = [{ em: '🐯', pic: 'tiger', name: '老虎队', c: '#5b7fc4', tb: '#cfe0f7' }, { em: '🐱', pic: 'cat', name: '小猫队', c: '#d9778f', tb: '#fbe3a5' }, { em: '🐥', pic: 'rooster', name: '小鸡队', c: '#d9a12a', tb: '#fbd3dc' }, { em: '🐶', pic: 'dog', name: '小狗队', c: '#6fa257', tb: '#d6ecc4' }];
+  var S = { n: Math.max(1, Math.min(4, +qs.get('t') || sget('h1g-teams', 2))), score: [0, 0, 0, 0], dbl: [], shield: [], turn: 0, sound: sget('h1g-sound', true), game: qs.get('g') || '' };
 
   /* ---------- 词语信息 ---------- */
   function py(w) { return (LIST[IDX[w]] || ['', ''])[1].split('/')[0]; }
@@ -79,16 +79,17 @@
   function frame(body) {
     clearTimers(); closeModal();
     app.innerHTML = '<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>' +
-      '<div class="bar">' + (S.game ? '<button class="ib" data-act="home" title="返回游戏首页">⌂</button>' : '') + '<h1>' + TITLES[S.game] + '</h1><div class="sp"></div><div class="teams" id="teams"></div>' +
-      '<button class="ib" data-act="snd" title="音效">' + (S.sound ? '🔔' : '🔕') + '</button><button class="ib" data-act="fs" title="全屏">⛶</button></div>' +
+      '<div class="bar">' + (S.game ? '<button class="ib pic" data-act="home" title="返回游戏首页"><img src="img/ui/btn-home.png" alt="首页"></button>' : '') + '<h1' + (S.game ? '' : ' class="home"') + '>' + TITLES[S.game] + '</h1><div class="sp"></div><div class="teams" id="teams"></div>' +
+      '<button class="ib pic' + (S.sound ? '' : ' off') + '" data-act="snd" title="音效开 / 关"><img src="img/ui/btn-bell.png" alt="音效"></button><button class="ib pic" data-act="fs" title="全屏"><img src="img/ui/btn-full.png" alt="全屏"></button></div>' +
       '<div class="stage" id="stage">' + body + '</div>';
     renderTeams();
     return document.getElementById('stage');
   }
   function renderTeams(bump) {
     var el = document.getElementById('teams'); if (!el) return;
+    el.className = 'teams' + (S.n >= 3 ? ' many' : '');
     el.innerHTML = TEAMS.slice(0, S.n).map(function (t, i) {
-      return '<div class="team' + (S.n > 1 && i === S.turn ? ' on' : '') + (bump === i ? ' bump' : '') + '" style="--tc:' + t.c + '"><span class="em">' + (S.n > 1 ? '<img src="img/animals/' + t.pic + '.png" alt="">' : '⭐') + '</span>' + (S.n > 1 ? t.name : '全班') + ' <span class="st">★' + S.score[i] + '</span></div>';
+      return '<div class="team' + (S.n > 1 && i === S.turn ? ' on' : '') + (bump === i ? ' bump' : '') + '" style="--tc:' + t.c + ';--tb:' + t.tb + '"><span class="em' + (S.n > 1 ? '' : ' star') + '">' + (S.n > 1 ? '<img src="img/animals/' + t.pic + '.png" alt="">' : '⭐') + '</span>' + (S.n > 1 ? t.name : '全班') + ' <span class="st">★' + S.score[i] + '</span>' + (S.dbl[i] ? '<span class="badge" title="双倍卡：下次星星翻倍">×2</span>' : '') + (S.shield[i] ? '<span class="badge" title="保护卡：挡住一次偷星 / 减星">🛡</span>' : '') + '</div>';
     }).join('');
   }
   function addScore(i, n) { S.score[i] += n; renderTeams(i); }
@@ -245,7 +246,7 @@
   /* ---------- 结果页 ---------- */
   function result(title, sub) {
     var rows = TEAMS.slice(0, S.n).map(function (t, i) { return { i: i, s: S.score[i] }; }).sort(function (a, b) { return b.s - a.s; });
-    var st = frame('<div class="result panel"><div class="trophy">🏆</div><h2>' + esc(title) + '</h2>' + (sub ? '<p class="hint" style="font-size:2.6vmin">' + sub + '</p>' : '') +
+    var st = frame('<div class="result panel"><div class="trophy"><img src="img/ui/trophy.png" alt=""></div><h2>' + esc(title) + '</h2>' + (sub ? '<p class="hint" style="font-size:2.6vmin">' + sub + '</p>' : '') +
       '<div class="rank">' + rows.map(function (r, k) { return '<div><span>' + ['🥇', '🥈', '🥉', '🎖️'][k] + ' ' + teamName(r.i) + '</span><span>★ ' + r.s + '</span></div>'; }).join('') + '</div>' +
       '<div style="display:flex;gap:2vmin;flex-wrap:wrap;justify-content:center"><button class="btn pink" data-act="again">再玩一次</button><button class="btn" data-act="home">换个游戏</button></div></div>');
     sfx('win'); confetti();
@@ -253,12 +254,13 @@
   }
 
   /* ================= 首页 ================= */
+  /* 首页卡片：[id, 图标, 名字, 说明（鼠标悬停显示）, 小标签, 底边颜色] */
   var CARDS = [
-    ['flash', '🃏', '闪卡', '看图 / 看字 / 听音，翻面看答案。“认识”和“还不会”分开，不会的会再出现。', '全班 · 热身', '#e3ecfd', '#6f9bea', '#4a73c9'],
-    ['quest', '🗺️', '闯关寻宝', '小恐龙沿着地图前进。答对一题就打开宝箱拿星星或小任务，解锁下一关；答错由下一队抢答。', '分队 · 闯关', '#fff3cf', '#ffd66b', '#b8860b'],
-    ['tug', '🪢', '拔河大赛', '两队各一半屏幕，同时答题，题型难度一样、从易到难。每题和全场都有时间限制，答对把绳子拉过来一格。', '两队 · 对战', '#fde4ec', '#f4a6bd', '#c45a7c'],
-    ['memory', '🎴', '翻牌配对', '翻两张牌：汉字配图片（或拼音）。配对成功得星并朗读，没配上换下一队。', '分队 · 记忆', '#e2f4e5', '#79c38a', '#3f8a52'],
-    ['mole', '🐭', '听音打地鼠', '听读音，打出举着这个词的小老鼠。每队 30 秒，看谁打得多。', '分队 · 听力', '#f1e8ff', '#b79cf0', '#7a5cc4']
+    ['flash', 'img/ui/c-flash.png', '闪卡', '看图 / 看字 / 听音，翻面看答案。“认识”和“还不会”分开，不会的会再出现。', '全班 · 热身', '#8fb3ec'],
+    ['quest', 'img/ui/c-chest.png', '闯关寻宝', '小恐龙沿着地图前进。答对一题就打开宝箱拿星星或小任务，解锁下一关；答错由下一队抢答。', '分队 · 闯关', '#8fb3ec'],
+    ['tug', 'img/ui/c-rope.png', '拔河大赛', '两队各一半屏幕，同时答题，题型难度一样、从易到难。每题和全场都有时间限制，答对把绳子拉过来一格。', '两队 · 对战', '#f4a9bb'],
+    ['memory', 'img/ui/c-memory.png', '翻牌配对', '翻两张牌：汉字配图片（或拼音）。配对成功得星并朗读，没配上换下一队。', '分队 · 记忆', '#8fb3ec'],
+    ['mole', 'img/ui/c-mouse.png', '听音打地鼠', '听读音，打出举着这个词的小老鼠。每队 30 秒，看谁打得多。', '分队 · 听力', '#c9b3ea']
   ];
   function hub() {
     S.game = '';
@@ -266,10 +268,10 @@
       '<h2>本课词语（' + words.length + '）</h2><div class="chips">' + words.map(function (w) { return '<span class="chip"><span class="hz">' + esc(w) + '</span><small>' + esc(py(w)) + '</small></span>'; }).join('') + '</div>' +
       '<input class="wordsIn" id="wordsIn" value="' + esc(words.join('，')) + '" title="用逗号隔开，回车更新">' +
       '<p class="hint">词语来自课件的词汇篮（链接里自带）。也可以在上面直接改，按回车更新。</p>' +
-      '<h2>队伍</h2><div class="seg" id="seg">' + [1, 2, 3, 4].map(function (k) { return '<button data-n="' + k + '"' + (k === S.n ? ' class="on"' : '') + '>' + (k === 1 ? '全班' : k + ' 队') + '</button>'; }).join('') + '</div>' +
-      '<button class="btn ghost sm" data-act="reset">分数清零</button>' +
-      '<p class="hint">提示：按 ⛶ 全屏投影。分数在各个游戏之间累计。</p></div>' +
-      '<div class="games">' + CARDS.map(function (c) { return '<button class="gcard" data-go="' + c[0] + '" style="--c1:' + c[5] + ';--c2:' + c[6] + ';--c3:' + c[7] + '"><div class="gi">' + c[1] + '</div><b>' + c[2] + '</b><span>' + c[3] + '</span><em>' + c[4] + '</em></button>'; }).join('') + '</div></div>');
+      '<div class="hr"></div><h2>队伍</h2><div class="seg" id="seg">' + [1, 2, 3, 4].map(function (k) { return '<button data-n="' + k + '"' + (k === S.n ? ' class="on"' : '') + '>' + (k === 1 ? '全班' : k + ' 队') + '</button>'; }).join('') + '</div>' +
+      '<div style="text-align:center"><button class="btn ghost sm" data-act="reset">分数清零</button></div>' +
+      '</div>' +
+      '<div class="games">' + CARDS.map(function (c) { return '<button class="gcard" data-go="' + c[0] + '" title="' + esc(c[3]) + '" style="--c2:' + c[5] + '"><div class="gi"><img src="' + c[1] + '" alt=""></div><b>' + c[2] + '</b><em>' + c[4] + '</em></button>'; }).join('') + '</div></div>');
     var inp = document.getElementById('wordsIn');
     inp.addEventListener('keydown', function (e) { if (e.key !== 'Enter') return; var ws = parseWords(inp.value); if (!ws.length) return toast('没有找到 HSK1 词语'); words = ws; go(''); });
     st.querySelector('#seg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.n = +b.dataset.n; S.turn = 0; sset('h1g-teams', S.n); go(''); });
@@ -288,15 +290,25 @@
       var st = frame('<div class="seg" style="width:min(70vmin,90%);align-self:center;margin-bottom:2vmin">' + [['img', '看图说词'], ['hz', '看字读音'], ['audio', '听音认字']].map(function (m) { return '<button data-m="' + m[0] + '"' + (F.mode === m[0] ? ' class="on"' : '') + '>' + m[1] + '</button>'; }).join('') + '</div>' +
         '<div class="fc-wrap"><button class="ib" data-nav="-1">◀</button><div class="fc' + (F.flip ? ' flip' : '') + '" id="card"><div class="fc-in"><div class="fc-f">' + front(w) + '</div>' +
         '<div class="fc-f back"><div class="mid hz">' + esc(w) + '</div><div class="py pyt">' + esc(py(w)) + '</div><div class="mean">' + esc(zhMean(w)) + '<br>' + esc(mean(w)) + '</div><button class="say" data-say="' + esc(w) + '">🔊</button></div></div></div><button class="ib" data-nav="1">▶</button></div>' +
-        '<div class="fc-tools"><button class="btn pink" data-k="no">还不会 ↻</button><button class="btn ghost" data-act="flip">翻面</button><button class="btn green" data-k="ok">认识了 ✓</button></div>' +
+        '<div class="fc-tools"><button class="btn pink" data-k="no">还不会 ↻</button><button class="btn ghost" data-act="flip">翻面</button><button class="btn yellow" id="shuf" title="把卡片顺序打乱">🔀 洗牌</button><button class="btn green" data-k="ok">认识了 ✓</button></div>' +
         '<div class="dots">' + F.deck.map(function (x, k) { return '<i class="' + (F.st[x] || '') + (k === F.i ? ' cur' : '') + '"></i>'; }).join('') + '</div>');
       if (F.mode === 'audio' && !F.flip) later(function () { say(w); }, 300);
       st.querySelector('.seg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.mode = b.dataset.m; sset('h1g-fmode', F.mode); F.flip = false; draw(); });
       document.getElementById('card').addEventListener('click', function (e) { if (e.target.closest('[data-say]')) return; doFlip(); });
       st.querySelectorAll('[data-nav]').forEach(function (b) { b.addEventListener('click', function () { move(+b.dataset.nav); }); });
       st.querySelectorAll('[data-k]').forEach(function (b) { b.addEventListener('click', function () { mark(b.dataset.k); }); });
+      st.querySelector('#shuf').addEventListener('click', reshuffle);
     }
     function doFlip() { F.flip = !F.flip; document.getElementById('card').classList.toggle('flip', F.flip); if (F.flip) say(F.deck[F.i]); }
+    /* 洗牌：打乱顺序，已经“认识了”的放到最后，从第一张开始 */
+    function reshuffle() {
+      var seen = {}, uniq = F.deck.filter(function (x) { if (seen[x]) return false; seen[x] = 1; return true; });
+      var todo = shuffle(uniq.filter(function (x) { return F.st[x] !== 'ok'; })), done = shuffle(uniq.filter(function (x) { return F.st[x] === 'ok'; }));
+      var cur = F.deck[F.i];
+      F.deck = todo.concat(done);
+      if (F.deck.length > 1 && F.deck[0] === cur) F.deck.push(F.deck.shift());
+      F.i = 0; F.flip = false; sfx('pop'); draw(); toast('已洗牌 🔀');
+    }
     function move(d) { F.i = (F.i + d + F.deck.length) % F.deck.length; F.flip = false; draw(); }
     function mark(k) {
       var w = F.deck[F.i]; F.st[w] = k;
@@ -311,27 +323,64 @@
   }
 
   /* ================= 闯关寻宝 ================= */
-  var CHEST = '<svg viewBox="0 0 200 170"><g class="glow"><circle cx="100" cy="70" r="70" fill="#fff6c9"/><g stroke="#ffd66b" stroke-width="6" stroke-linecap="round"><path d="M100 0v18M30 28l14 12M170 28l-14 12M6 80h18M176 80h18"/></g></g>' +
-    '<rect x="28" y="78" width="144" height="80" rx="14" fill="#c98b5b" stroke="#7a4a2a" stroke-width="5"/><rect x="28" y="100" width="144" height="12" fill="#f4c75a"/><rect x="88" y="92" width="24" height="30" rx="5" fill="#ffd66b" stroke="#7a4a2a" stroke-width="4"/>' +
-    '<g class="lid"><path d="M28 80 Q28 34 100 34 Q172 34 172 80 Z" fill="#dd9e6b" stroke="#7a4a2a" stroke-width="5"/><rect x="28" y="70" width="144" height="12" fill="#f4c75a" stroke="#7a4a2a" stroke-width="4"/><circle cx="62" cy="52" r="5" fill="#fff" opacity=".6"/></g></svg>';
+  var CHEST = '<div class="rays"></div><img id="chimg" src="img/ui/g-chest.png" alt="">';
   var TASKS = [['🎤', '全班一起大声读三遍：'], ['💬', '请用这个词说一句话：'], ['🙋', '请一位同学当小老师，带大家读：'], ['🤸', '用动作把这个词表演出来：']];
-  function rollReward(w) {
-    var r = Math.random();
-    if (r < 0.42) return { n: 1, big: '⭐', txt: '得到 1 颗星' };
-    if (r < 0.72) return { n: 2, big: '⭐⭐', txt: '得到 2 颗星' };
-    if (r < 0.84) return { n: 3, big: '🌟🌟🌟', txt: '超级宝箱：3 颗星！' };
-    var t = pick(TASKS); return { n: 2, big: t[0], txt: '小任务（完成得 2 颗星）', sub: t[1] + '「' + w + '」' };
+  /* 宝箱里的东西：星星、小任务，还有功能卡（分队时才有偷星 / 减星 / 保护） */
+  var REWARDS = [
+    ['s1', 24], ['s2', 16], ['s3', 6], ['task', 12], ['again', 10], ['double', 8],
+    ['steal', 8, 1], ['minus', 6, 1], ['shield', 6, 1]
+  ];
+  function rollReward(w, who) {
+    var list = REWARDS.filter(function (r) { return !r[2] || S.n > 1; }), tot = 0;
+    list.forEach(function (r) { tot += r[1]; });
+    var x = Math.random() * tot, k = list[0][0];
+    list.some(function (r) { x -= r[1]; if (x < 0) { k = r[0]; return true; } });
+    /* 偷星 / 减星：找星星最多的别的队；都没有星星就改成 1 颗星 */
+    var foes = TEAMS.slice(0, S.n).map(function (t, i) { return i; }).filter(function (i) { return i !== who && S.score[i] > 0; });
+    var foe = foes.sort(function (a, b) { return S.score[b] - S.score[a]; })[0];
+    if ((k === 'steal' || k === 'minus') && foe == null) k = 's1';
+    if (k === 's1') return { k: k, n: 1, big: '⭐', title: '星星卡', txt: '得到 1 颗星' };
+    if (k === 's2') return { k: k, n: 2, big: '⭐⭐', title: '星星卡', txt: '得到 2 颗星' };
+    if (k === 's3') return { k: k, n: 3, big: '🌟🌟🌟', title: '超级宝箱', txt: '得到 3 颗星！' };
+    if (k === 'task') { var t = pick(TASKS); return { k: k, n: 2, big: t[0], title: '任务卡', txt: '完成小任务得 2 颗星', sub: t[1] + '「' + w + '」' }; }
+    if (k === 'again') return { k: k, n: 1, big: '🔁', title: '再答一题', txt: '+1 颗星，下一关还是你们队答！' };
+    if (k === 'double') return { k: k, n: 0, big: '✖️2', title: '双倍卡', txt: '下次开宝箱，星星翻倍！' };
+    if (k === 'shield') return { k: k, n: 0, big: '🛡️', title: '保护卡', txt: '挡住一次别的队的偷星 / 减星' };
+    if (k === 'steal') return { k: k, n: 1, foe: foe, big: '🦊', title: '偷星卡', txt: '从 ' + teamName(foe) + ' 偷走 1 颗星！' };
+    return { k: k, n: 0, foe: foe, big: '🌧️', title: '减星卡', txt: teamName(foe) + ' 减 1 颗星' };
+  }
+  /* 把奖励用到分数上，返回补充说明 */
+  function applyReward(rw, who) {
+    var note = '';
+    if (rw.n && S.dbl[who] && rw.k !== 'steal') { rw.n *= 2; S.dbl[who] = false; note = '双倍卡生效：星星翻倍！'; }
+    if (rw.k === 'double') S.dbl[who] = true;
+    if (rw.k === 'shield') S.shield[who] = true;
+    if (rw.foe != null) {
+      if (S.shield[rw.foe]) { S.shield[rw.foe] = false; note = teamName(rw.foe) + ' 用保护卡挡住了！'; rw.n = rw.k === 'steal' ? 0 : rw.n; }
+      else { S.score[rw.foe] = Math.max(0, S.score[rw.foe] - 1); }
+    }
+    if (rw.n) addScore(who, rw.n); else renderTeams(who);
+    return note;
   }
   function quest() {
     var N = Math.max(6, Math.min(10, words.length * 2)), Q = qList(N, null, 4), at = 0;
     N = Q.length;
-    var P = []; for (var i = 0; i <= N; i++) { var u = i / N; P.push([7 + u * 84, 52 + Math.sin(u * Math.PI * 2.4 + 0.4) * 30]); }
+    var P = []; for (var i = 0; i <= N; i++) { var u = i / N; P.push([8 + u * 82, 64 - Math.sin(u * Math.PI * 2.2 - 0.3) * 20 - u * 6]); }
+    var BG = ['#fbd3dc', '#dfe6f8', '#e8dcf4', '#fbd3dc', '#dfe6f8'];
+    /* 小山、云、路（同一个 0–100 坐标系，拉伸铺满） */
+    var LAND = '<svg class="land" viewBox="0 0 100 100" preserveAspectRatio="none">' +
+      '<g fill="#fff" opacity=".95"><ellipse cx="18" cy="24" rx="16" ry="9"/><ellipse cx="34" cy="18" rx="13" ry="9"/><ellipse cx="62" cy="14" rx="18" ry="9"/><ellipse cx="86" cy="20" rx="15" ry="9"/></g>' +
+      '<path d="M0 100 L0 44 C8 32 20 34 30 30 C42 25 50 18 62 17 C74 16 82 24 92 22 C96 21 99 23 100 24 L100 100 Z" fill="#b9de94"/>' +
+      '<path d="M0 100 L0 60 C14 52 30 58 44 54 C60 50 74 56 100 50 L100 100 Z" fill="#a9d483" opacity=".7"/></svg>';
     function draw() {
       var path = 'M' + P.map(function (p) { return p[0] + ' ' + p[1]; }).join(' L');
-      var st = frame('<div class="map" id="map"><svg class="path" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="' + path + '" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="stroke-width:3vmin"/><path d="' + path + '" fill="none" stroke="#c6d3f0" stroke-dasharray="1 2.2" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width:1vmin"/></svg>' +
+      var st = frame('<div class="map" id="map">' + LAND + '<svg class="land" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="' + path + '" fill="none" stroke="#b8c9ee" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="stroke-width:4.4vmin"/><path d="' + path + '" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="stroke-width:3vmin"/></svg>' +
+        [[22, 44, 'flower', 6], [58, 90, 'flower', 5], [74, 40, 'flower', 4.5], [44, 76, 'rock', 6]].map(function (o) { return '<img class="prop" src="img/ui/' + o[2] + '.png" alt="" style="left:' + o[0] + '%;top:' + o[1] + '%;width:' + o[3] + 'vmin">'; }).join('') +
+        '<img class="prop" src="img/ui/balloons.png" alt="" style="left:' + (P[N][0] - 2) + '%;top:' + Math.max(36, P[N][1] - 18) + '%;width:9vmin">' +
+        [[10, 30], [30, 62], [52, 34], [70, 70], [88, 44], [16, 84]].map(function (o, k) { return '<span class="spark" style="left:' + o[0] + '%;top:' + o[1] + '%;animation-delay:' + (k * .4) + 's">✦</span>'; }).join('') +
         P.map(function (p, k) {
-          if (k === N) return '<div class="stn goal" style="left:' + p[0] + '%;top:' + p[1] + '%">🏰</div>';
-          return '<button class="stn ' + (k < at ? 'done' : k === at ? 'cur' : 'lock') + '" data-s="' + k + '" style="left:' + p[0] + '%;top:' + p[1] + '%">' + (k < at ? '★' : k + 1) + '</button>';
+          if (k === N) return '<div class="goal" style="left:' + p[0] + '%;top:' + p[1] + '%"><img src="img/ui/castle.png" alt=""></div>';
+          return '<button class="stn ' + (k % 3 === 2 ? 'cloud ' : '') + (k < at ? 'done' : k === at ? 'cur' : 'lock') + '" data-s="' + k + '" style="left:' + p[0] + '%;top:' + p[1] + '%;--bg:' + BG[k % BG.length] + '">' + (k < at ? '★' : k + 1) + '</button>';
         }).join('') +
         '<div class="hero" id="hero" style="left:' + P[at][0] + '%;top:' + P[at][1] + '%"><img src="img/stickers/dino.png" alt=""></div>' +
         '<div class="turn">' + (S.n > 1 ? '轮到：' + teamName(S.turn) : '第 ' + (at + 1) + ' / ' + N + ' 关') + ' · 点闪光的关卡</div></div>');
@@ -349,15 +398,16 @@
       });
     }
     function chest(q, who) {
-      var rw = rollReward(q.w), box = modal('<div class="mtag">' + teamName(who) + ' 答对了！点宝箱打开</div><div class="chest" id="chest">' + CHEST + '</div><div id="rw" style="min-height:18vmin"></div>');
+      var rw = rollReward(q.w, who), box = modal('<div class="mtag">' + teamName(who) + ' 答对了！点宝箱打开</div><div class="chest" id="chest">' + CHEST + '</div><div id="rw" style="min-height:18vmin"></div>');
       var c = box.querySelector('#chest'), opened = false;
       c.classList.add('shake');
       c.addEventListener('click', function () {
         if (opened) return; opened = true; c.classList.remove('shake'); c.classList.add('open'); sfx('open');
-        box.querySelector('#rw').innerHTML = '<div class="reward"><div class="rbig">' + rw.big + '</div><div class="rtxt">' + rw.txt + '</div>' + (rw.sub ? '<div class="rsub">' + esc(rw.sub) + '</div>' : '') + '</div><div style="text-align:center;margin-top:2vmin"><button class="btn yellow" id="goOn">' + (at + 1 >= N ? '去城堡 🏰' : '继续前进 ▶') + '</button></div>';
-        addScore(who, rw.n);
+        c.querySelector('#chimg').src = 'img/ui/chest-open.png';
+        var note = applyReward(rw, who);
+        box.querySelector('#rw').innerHTML = '<div class="reward rcard r-' + rw.k + '"><div class="rtitle">' + rw.title + '</div><div class="rbig">' + rw.big + '</div><div class="rtxt">' + esc(rw.txt) + '</div>' + (rw.sub ? '<div class="rsub">' + esc(rw.sub) + '</div>' : '') + (note ? '<div class="rsub note">' + esc(note) + '</div>' : '') + '</div><div style="text-align:center;margin-top:2.4vmin"><button class="btn yellow" id="goOn">' + (at + 1 >= N ? '去城堡 🏰' : '继续前进 ▶') + '</button></div>';
         box.querySelector('#goOn').addEventListener('click', function () {
-          closeModal(); at++; nextTurn(); draw();
+          closeModal(); at++; if (rw.k !== 'again') nextTurn(); else renderTeams(); draw();
           if (at >= N) later(function () { result('闯关成功！', '找到了全部 ' + N + ' 个宝箱'); }, 1000);
         });
       });
@@ -394,9 +444,9 @@
         '<div class="clock" id="clock">⏱ ' + mmss(TOTAL) + '</div>' +
         '<div class="grp" id="grp"><div class="cord"></div><div class="knot"></div></div>' +
         '<div class="pl l"><img src="img/animals/' + TEAMS[0].pic + '.png" alt=""></div><div class="pl r"><img src="img/animals/' + TEAMS[1].pic + '.png" alt=""></div></div>' +
-        '<div class="sides">' + [0, 1].map(function (t) { return '<div class="side panel" id="side' + t + '" style="--tc:' + TEAMS[t].c + '"></div>'; }).join('') + '</div></div>');
+        '<div class="sides">' + [0, 1].map(function (t) { return '<div class="side panel" id="side' + t + '" style="--tc:' + TEAMS[t].c + ';--tb:' + (t ? '#fbdbe3' : '#d6e5fa') + '"></div>'; }).join('') + '</div></div>');
       function head(t) {
-        return '<h3><span>' + TEAMS[t].em + ' ' + TEAMS[t].name + '</span><span class="qn">第 ' + Math.min(qi[t] + 1, M) + ' / ' + M + ' 题</span><span>✔ ' + got[t] + '</span></h3>' +
+        return '<h3><span class="nm"><img src="img/animals/' + TEAMS[t].pic + '.png" alt="">' + TEAMS[t].name + '</span><span class="qn">第 ' + Math.min(qi[t] + 1, M) + ' / ' + M + ' 题</span><span>✔ ' + got[t] + '</span></h3>' +
           '<div class="qtime"><i id="qt' + t + '"></i></div>';
       }
       function side(t) {
@@ -488,35 +538,61 @@
   }
 
   /* ================= 听音打地鼠 ================= */
+  /* 两种难度：听词语（找写着这个词的老鼠）；听句子（听一整句话，找出句子里的词，老鼠更多、干扰更难） */
   function mole() {
     var SEC = 30, pool = words.length >= 3 ? words : words.concat(others(words[0], 3, function (x) { return x; }));
+    var sentOK = pool.filter(function (w) { return exFor(w); });
+    var mode = sget('h1g-molemode', 'word'); if (mode === 'sent' && !sentOK.length) mode = 'word';
     function intro() {
-      frame('<div class="result panel"><div class="trophy"><img src="img/animals/mouse.png" alt="" style="height:22vmin"></div><h2>' + teamName(S.turn) + ' 准备！</h2><p class="hint" style="font-size:2.6vmin">听读音，打出举着这个词的小老鼠。' + SEC + ' 秒，打对一只得 1 颗星。</p><button class="btn yellow" id="start">开始 ▶</button></div>');
+      var st = frame('<div class="result panel mole-intro"><div class="trophy"><img src="img/ui/mouse-up.png" alt=""></div><h2>' + teamName(S.turn) + ' 准备！</h2>' +
+        '<div class="seg" id="mm"><button data-m="word"' + (mode === 'word' ? ' class="on"' : '') + '>🐭 听词语</button><button data-m="sent"' + (mode === 'sent' ? ' class="on"' : '') + (sentOK.length ? '' : ' disabled title="这些词没有例句"') + '>🐭🐭 听句子（挑战）</button></div>' +
+        '<p class="hint" id="mhint" style="font-size:2.6vmin"></p><button class="btn yellow" id="start">开始 ▶</button></div>');
+      function hint() { st.querySelector('#mhint').textContent = mode === 'word' ? '听读音，打举着这个词的小老鼠。' + SEC + ' 秒，打对一只得 1 颗星。' : '听一整句话，打举着句子里那个词的小老鼠。' + SEC + ' 秒，打对一只得 1 颗星。'; }
+      hint();
+      st.querySelector('#mm').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; mode = b.dataset.m; sset('h1g-molemode', mode); st.querySelectorAll('#mm button').forEach(function (x) { x.classList.toggle('on', x === b); }); hint(); });
       document.getElementById('start').addEventListener('click', play);
     }
     function play() {
-      var who = S.turn, hits = 0, target = null, tleft = SEC, showPy = false;
-      var st = frame('<div class="mole-top"><button class="say" id="again">🔊</button><span class="big" id="tgt">听一听</span><div class="timer"><i id="bar" style="width:100%"></i></div><span class="big">' + (S.n > 1 ? TEAMS[who].em + ' ' : '') + '<span id="hits">0</span> 只</span><button class="btn ghost sm" id="pyb">显示拼音</button></div>' +
-        '<div class="field">' + Array.apply(null, Array(9)).map(function (x, i) { return '<div class="hole"><button class="mole" data-h="' + i + '"><img src="img/animals/mouse.png" alt="" draggable="false"><span class="sign hz"></span><span class="pow">💫</span></button></div>'; }).join('') + '</div>');
+      var who = S.turn, hits = 0, target = null, sent = null, tleft = SEC, showPy = false, hard = mode === 'sent';
+      var st = frame('<div class="mole-top"><button class="say" id="again" title="再听一遍">🔊</button><span class="big" id="tgt"></span><div class="timer"><i id="bar" style="width:100%"></i></div><span class="big">' + (S.n > 1 ? '<img class="tpic" src="img/animals/' + TEAMS[who].pic + '.png" alt=""> ' : '') + '<span id="hits">0</span> 只</span><button class="btn ghost sm" id="pyb">显示拼音</button></div>' +
+        '<div class="field">' + Array.apply(null, Array(9)).map(function (x, i) { return '<div class="hole"><button class="mole" data-h="' + i + '"><img src="img/ui/mouse-up.png" alt="" draggable="false"><span class="sign hz"></span></button></div>'; }).join('') + '</div>');
       var moles = st.querySelectorAll('.mole');
-      function newTarget() { var t; do { t = pick(pool); } while (t === target && pool.length > 1); target = t; say(t); st.querySelector('#tgt').textContent = showPy ? py(t) : '听一听'; }
-      st.querySelector('#again').addEventListener('click', function () { say(target); });
-      st.querySelector('#pyb').addEventListener('click', function () { showPy = !showPy; st.querySelector('#tgt').textContent = showPy ? py(target) : '听一听'; });
+      function label() {
+        var el = st.querySelector('#tgt');
+        if (!showPy) { el.textContent = hard ? '听句子，找出里面的词' : '听一听'; el.className = 'big'; return; }
+        el.textContent = hard ? (sent.py || sent.zh.replace(/\s+/g, '')) : py(target); el.className = 'big pyt' + (hard ? ' sm' : '');
+      }
+      function speak() { say(hard ? sent.zh : target); }
+      function newTarget() {
+        var src = hard ? sentOK : pool, t;
+        do { t = pick(src); } while (t === target && src.length > 1);
+        target = t; if (hard) sent = exFor(t);
+        speak(); label();
+      }
+      /* 句子模式：干扰词不能是句子里出现的词 */
+      function inSent(w) { return hard && sent && sent.zh.split(' ').indexOf(w) >= 0; }
+      st.querySelector('#again').addEventListener('click', speak);
+      st.querySelector('#pyb').addEventListener('click', function () { showPy = !showPy; label(); });
       moles.forEach(function (m) {
         m.addEventListener('click', function () {
           if (!m.classList.contains('up') || m.dataset.hit) return;
-          if (m.dataset.w === target) { m.dataset.hit = 1; m.classList.add('hit'); sfx('good'); hits++; addScore(who, 1); st.querySelector('#hits').textContent = hits; later(function () { m.classList.remove('up'); }, 350); later(newTarget, 700); }
-          else { m.classList.add('miss'); sfx('bad'); later(function () { m.classList.remove('miss'); }, 400); }
+          if (m.dataset.w === target) {
+            m.dataset.hit = 1; m.classList.add('hit'); m.querySelector('img').src = 'img/ui/mouse-hit.png'; sfx('good'); hits++; addScore(who, 1);
+            st.querySelector('#hits').textContent = hits; later(function () { m.classList.remove('up'); }, 900); later(newTarget, 1100);
+          } else { m.classList.add('miss'); sfx('bad'); later(function () { m.classList.remove('miss'); }, 400); }
         });
       });
       function pop() {
-        var free = [].filter.call(moles, function (m) { return !m.classList.contains('up'); }); if (!free.length) return;
-        var up = [].filter.call(moles, function (x) { return x.classList.contains('up'); }).map(function (x) { return x.dataset.w; }), rest = pool.filter(function (x) { return up.indexOf(x) < 0 && x !== target; });
-        var m = pick(free), w = up.indexOf(target) < 0 && Math.random() < 0.5 ? target : rest.length ? pick(rest) : pick(pool);
-        m.dataset.w = w; delete m.dataset.hit; m.classList.remove('hit', 'miss'); m.querySelector('.hz').textContent = w; m.classList.add('up');
-        later(function () { m.classList.remove('up'); }, 1500 + Math.random() * 600);
+        var free = [].filter.call(moles, function (m) { return !m.classList.contains('up'); }); if (!free.length || !target) return;
+        var up = [].filter.call(moles, function (x) { return x.classList.contains('up'); }).map(function (x) { return x.dataset.w; });
+        var rest = pool.filter(function (x) { return up.indexOf(x) < 0 && x !== target && !inSent(x); });
+        var m = pick(free), w = up.indexOf(target) < 0 && Math.random() < (hard ? 0.4 : 0.5) ? target : rest.length ? pick(rest) : target;
+        m.dataset.w = w; delete m.dataset.hit; m.classList.remove('hit', 'miss'); m.querySelector('img').src = 'img/ui/mouse-up.png';
+        var sg = m.querySelector('.sign'); sg.textContent = w; sg.classList.toggle('long', w.length >= 3);
+        m.classList.add('up');
+        later(function () { if (!m.dataset.hit) m.classList.remove('up'); }, (hard ? 2400 : 1500) + Math.random() * 600);
       }
-      later(newTarget, 400); every(pop, 800);
+      later(newTarget, 400); every(pop, hard ? 700 : 800);
       every(function () {
         tleft--; st.querySelector('#bar').style.width = (tleft / SEC * 100) + '%'; if (tleft <= 5 && tleft > 0) sfx('tick');
         if (tleft <= 0) { clearTimers(); end(who, hits); }
@@ -543,9 +619,9 @@
     var a = t.dataset.act;
     if (a === 'home') { window.onresize = null; flash.key = null; go(''); }
     else if (a === 'again') go(S.game);
-    else if (a === 'snd') { S.sound = !S.sound; sset('h1g-sound', S.sound); t.textContent = S.sound ? '🔔' : '🔕'; }
+    else if (a === 'snd') { S.sound = !S.sound; sset('h1g-sound', S.sound); t.classList.toggle('off', !S.sound); }
     else if (a === 'fs') { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }
-    else if (a === 'reset') { S.score = [0, 0, 0, 0]; S.turn = 0; renderTeams(); toast('分数已清零'); }
+    else if (a === 'reset') { S.score = [0, 0, 0, 0]; S.dbl = []; S.shield = []; S.turn = 0; renderTeams(); toast('分数已清零'); }
     else if (a === 'flip') { var c = document.getElementById('card'); if (c) c.click(); }
   });
   document.addEventListener('keydown', function (e) { if (S.game === 'flash' && flash.key && !document.getElementById('modal')) flash.key(e); if (e.key === 'Escape') closeModal(); });

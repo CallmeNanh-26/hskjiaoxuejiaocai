@@ -37,6 +37,20 @@ Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. C
     - Đội: 🐯 老虎队, 🐱 小猫队, 🐥 小鸡队, 🐶 小狗队.
     - 打地鼠: chú chuột xám cầm bảng chữ.
     - Script cắt nền: dùng numpy "loang" từ mép ảnh trên nền trắng, rồi viền trắng kiểu sticker. Không dùng `ImageDraw.floodfill` vì không chạy với ảnh này.
+- Giao diện game mới (người dùng đã duyệt 2026-12-05):
+  - Phong cách theo ảnh mẫu `phong cách tham khảo trong slide/Tham khảo giao diện game.png`: khung kem, viền nâu `--line`, viền dưới màu pastel.
+  - Hình cắt từ ảnh Gemini của người dùng, lưu ở `img/ui/`:
+    - Nút: `btn-home`, `btn-bell`, `btn-full`.
+    - Icon thẻ trang chủ: `c-*`.
+    - Hình khác: `trophy`, rương đóng `g-chest` → rương mở `chest-open`, `mound`, `castle`, `balloons`, `flower`, `rock`, nút thắt dây `g-rope`.
+    - Chuột: `mouse-up` (giơ biển) và `mouse-hit` (bị búa đập). Chữ được đặt đè lên tấm biển vẽ sẵn trong ảnh, dùng đơn vị `cqh`.
+  - Thẻ flash: chữ co theo kích thước thẻ (`container-type: size`), có nút 🔀 洗牌.
+  - Từ 3 đội trở lên thì chip đội chuyển sang dạng thu gọn `.teams.many`.
+  - 打地鼠 có 2 mức: 听词语, và 听句子 (đọc câu ví dụ; từ trên các chuột còn lại không được có trong câu).
+  - 闯关寻宝: thẻ thưởng gồm sao, nhiệm vụ, 再答一题, 双倍卡, 偷星卡, 减星卡, 保护卡.
+    - Thẻ lấy sao / trừ sao luôn nhắm đội nhiều sao nhất.
+    - `S.dbl` và `S.shield` hiện thành huy hiệu trên chip đội.
+  - Quy trình: người dùng muốn **duyệt giao diện trước khi đưa lên web**. Ảnh duyệt để trong `_duyet/` (đã cho vào .gitignore).
 - Gotcha: pptxgen không escape `&` trong URL hyperlink. Phải truyền `&amp;`, nếu không slide mất layout/nền.
 - Đã kiểm tra:
   - Chụp từng trò bằng Chrome headless, có bấm tự động.
@@ -56,7 +70,8 @@ Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. C
 - Trang đối thoại (AI) chưa xem với mẫu mới vì cần khoá API.
 
 ## Việc tiếp theo
-1. Chờ người dùng thử bản 拔河 có giới hạn giờ và chú chuột mới, rồi chỉnh theo phản hồi. Có thể dùng thêm các con giáp còn lại cho 闯关 / màn kết quả.
+1. AI không cần API key: đã đề xuất (1) soạn sẵn nội dung cho 300 từ, (2) WebLLM chạy trong trình duyệt, (3) Pollinations, (4) proxy giữ key chung. Đang chờ người dùng chọn.
+2. Kéo co: hai đội đôi khi có cùng bộ lựa chọn, nên có thể nhìn đáp án bên kia. Nếu người dùng muốn thì tách thành hai bộ khác nhau.
 2. (Tuỳ chọn) Có thể thêm trò khác như 幸运转盘 (vòng quay) hoặc 随机点名 (gọi tên ngẫu nhiên); thêm mã QR để học sinh mở trên điện thoại.
 
 ## Cách xem slide khi khung trình duyệt bị ẩn
