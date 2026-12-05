@@ -32,6 +32,7 @@ Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. C
     - Giờ cho mỗi câu: 10 / 13 / 18 giây theo độ khó.
     - Giờ cả trận = tổng giờ các câu × 0,75, ít nhất 45 giây.
     - Kéo được WIN = ceil(M/2) nấc (trong khoảng 3–5) là thắng. Hết giờ thì xem dây đang lệch về bên nào; dây ở giữa là hoà, mỗi đội +1.
+    - Tách lựa chọn (đã duyệt 2026-12-06): biến `AVOID` khiến `others()` bỏ đáp án và lựa chọn của đội kia; drill ưu tiên lựa chọn sai không trùng; `qPairs` thử lại tới 8 lần. Còn khoảng 1% trùng ở drill có lựa chọn cố định.
     - Sai hoặc hết giờ: hiện đáp án đúng, đóng dấu "答错了" / "超时" rồi sang câu mới. Không kéo dây.
   - Nhân vật: cắt từ ảnh 12 con giáp Gemini của người dùng, lưu ở `img/animals/` (mouse, tiger, cat, rooster, dog, pig, monkey).
     - Đội: 🐯 老虎队, 🐱 小猫队, 🐥 小鸡队, 🐶 小狗队.
@@ -70,8 +71,7 @@ Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. C
 - Trang đối thoại (AI) chưa xem với mẫu mới vì cần khoá API.
 
 ## Việc tiếp theo
-1. AI không cần API key: đã đề xuất (1) soạn sẵn nội dung cho 300 từ, (2) WebLLM chạy trong trình duyệt, (3) Pollinations, (4) proxy giữ key chung. Đang chờ người dùng chọn.
-2. Kéo co: hai đội đôi khi có cùng bộ lựa chọn, nên có thể nhìn đáp án bên kia. Nếu người dùng muốn thì tách thành hai bộ khác nhau.
+1. AI không cần API key: đã đề xuất (1) soạn sẵn nội dung cho 300 từ, (2) WebLLM chạy trong trình duyệt, (3) Pollinations, (4) proxy giữ key chung. Người dùng bảo "từ từ" (2026-12-06), chưa làm.
 2. (Tuỳ chọn) Có thể thêm trò khác như 幸运转盘 (vòng quay) hoặc 随机点名 (gọi tên ngẫu nhiên); thêm mã QR để học sinh mở trên điện thoại.
 
 ## Cách xem slide khi khung trình duyệt bị ẩn

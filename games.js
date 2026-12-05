@@ -103,13 +103,16 @@
   }
 
   /* ---------- 题目生成 ---------- */
+  /* AVOID：拔河时另一队的答案和选项，不放进这一队的选项里 */
+  var AVOID = null;
   function others(w, n, key) {
     var a = shuffle(words.filter(function (x) { return x !== w; })), b = shuffle(LIST.map(function (r) { return r[0]; }).filter(function (x) { return x !== w && words.indexOf(x) < 0 && x.length === w.length; }));
     var seen = {}, out = []; seen[key(w)] = 1;
+    (AVOID || []).forEach(function (x) { var k = key(x); if (k) seen[k] = 1; });
     a.concat(b).some(function (x) { var k = key(x); if (k && !seen[k]) { seen[k] = 1; out.push(x); } return out.length >= n; });
     return out;
   }
-  function choice(w, n, key) { var o = shuffle([w].concat(others(w, n - 1, key))); return { opts: o.map(key), a: o.indexOf(w) }; }
+  function choice(w, n, key) { var o = shuffle([w].concat(others(w, n - 1, key))); return { opts: o.map(key), a: o.indexOf(w), ow: o }; }
   /* 题型和难度：1 看图/听词 → 2 拼音/意思/听录音选 → 3 填空/想一想 */
   var KINDS = ['img', 'listen', 'py', 'mean', 'dlisten', 'cloze', 'drill'];
   var TIER = { img: 1, listen: 1, py: 2, mean: 2, dlisten: 2, cloze: 3, drill: 3 };
@@ -136,9 +139,11 @@
       q.html = '<div class="sent">' + x.zh.split(' ').map(function (t) { return t === w ? '<u>　</u>' : esc(t); }).join('') + '</div><div class="ask" style="font-weight:400;color:var(--ink2)">' + esc(x.en) + '</div>';
     } else {
       var all = drills(w), hit = all.filter(function (o) { return o.i === di; })[0] || pick(all), dq = hit.d;
-      var right = dq.opts[dq.a], wrong = shuffle(dq.opts.filter(function (t, i) { return i !== dq.a; })).slice(0, Math.max(1, n - 1));
+      var av = AVOID || [], right = dq.opts[dq.a];
+      /* 先用不在 AVOID 里的错误选项（拔河时另一队屏幕上没有的） */
+      var wrong = shuffle(dq.opts.filter(function (t, i) { return i !== dq.a; })).sort(function (x, y) { return (av.indexOf(x) >= 0) - (av.indexOf(y) >= 0); }).slice(0, Math.max(1, n - 1));
       var o = shuffle([right].concat(wrong));
-      c = { opts: o, a: o.indexOf(right) }; q.why = dq.why;
+      c = { opts: o, a: o.indexOf(right), ow: o }; q.why = dq.why;
       if (o.every(function (t) { return PYRE.test(t); })) q.cls = 'p';
       var sent = '<div class="sent">' + esc(dq.q).replace(/_{2,}|（\s*）/g, '<u>　</u>') + '</div>';
       if (k === 'dlisten') {
@@ -146,7 +151,7 @@
         q.html = '<button class="say huge" data-say="' + esc(txt) + '" title="再听一遍">🔊</button>' + sent + '<div class="ask small">听不清？点 🔊 再听一遍</div>';
       } else { q.tag = '想一想'; q.html = sent; }
     }
-    q.opts = c.opts; q.a = c.a; return q;
+    q.opts = c.opts; q.a = c.a; q.ow = c.ow || []; return q;
   }
   /* 题目“规格”：同一个词的同一种题型、同一道 drill 只出一次 */
   function specs(kinds) {
@@ -221,7 +226,19 @@
     quota(P, n).forEach(function (p) { out = out.concat(spread(takeSpread(p.list, p.n, function (x) { return x[0].k; }), function (x) { return x[0].k; })); });
     /* 同一边尽量不连着考同一个词：必要时把这一对左右交换 */
     for (var i = 1; i < out.length; i++) if (out[i][0].w === out[i - 1][0].w || out[i][1].w === out[i - 1][1].w) out[i] = [out[i][1], out[i][0]];
-    return out.map(function (pr) { return pr.map(function (o) { return makeQ(o.w, o.k, nOpt, o.di); }); });
+    /* 两队的选项尽量不重复：不然一队能从另一队屏幕上看出答案 */
+    function clash(x, y) { return x.opts.filter(function (t) { return y.opts.indexOf(t) >= 0; }).length; }
+    return out.map(function (pr) {
+      var a = pr[0], b = pr[1], best = null;
+      for (var tr = 0; tr < 8; tr++) {
+        AVOID = [b.w]; var qa = makeQ(a.w, a.k, nOpt, a.di);
+        AVOID = [a.w].concat(qa.ow); var qb = makeQ(b.w, b.k, nOpt, b.di);
+        var c = clash(qa, qb);
+        if (!best || c < best.c) best = { c: c, p: [qa, qb] };
+        if (!c) break;
+      }
+      AVOID = null; return best.p;
+    });
   }
   function qHTML(q) {
     return '<div class="prompt">' + q.html + '</div><div class="opts">' + q.opts.map(function (o, i) { return '<button class="opt ' + q.cls + '" data-i="' + i + '">' + esc(o) + '</button>'; }).join('') + '</div>';
