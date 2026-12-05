@@ -79,7 +79,7 @@
      ===================================================================== */
   var tab = 'cart';
   var deck = Object.assign({ tpl: 'ink', accent: '', title: '', parts: {} }, store.get('h1ref-deck', {}));
-  deck.parts = Object.assign({ cover: true, warm: true, word: true, stroke: true, use: true, gPic: true, gCloze: true, gTrans: true, review: true, dialog: false, syn: true }, deck.parts);
+  deck.parts = Object.assign({ cover: true, warm: true, word: true, stroke: true, use: true, gPic: true, gCloze: true, gTrans: true, review: true, dialog: false, syn: true, flash: false, games: true }, deck.parts);
   var EXT = [
     ['blank', '选词填空', 'Fill in the blank', 5],
     ['listen', '听力选择', 'Listening', 5],
@@ -115,7 +115,7 @@
     '<h3>主色 <small>Accent colour</small></h3><div class="swatches" id="swatches"></div>' +
     '<h3>标题 <small>Title</small></h3><input id="deckTitle" type="text" placeholder="例：第三课 生词">' +
     '<h3>内容 <small>Slides</small></h3><div class="checks" id="deckParts"></div>' +
-    '<div class="go"><button class="btn big" data-act="present">▶ 网页放映</button><button class="btn big alt" data-act="pptx">⬇ 下载 PPTX</button></div>' +
+    '<div class="go"><button class="btn big" data-act="present">▶ 网页放映</button><button class="btn big alt" data-act="pptx">⬇ 下载 PPTX</button><button class="btn big alt" data-act="games">🎮 游戏乐园</button></div>' +
     '<p class="hint" id="deckHint"></p>' +
     '</aside><div class="thumbs-wrap"><div class="thumbs-head"><b id="deckCount"></b><span>点击任意一页，从这一页开始放映。</span></div><div class="thumbs" id="thumbs"></div></div></div></section>' +
     /* 练习 */
@@ -189,6 +189,7 @@
       case 'ai-test': return testAi();
       case 'present': return present(0);
       case 'pptx': return exportPptx(el);
+      case 'games': return window.open(gameUrl('', true), '_blank');
       case 'ex-local': return makeExercises(false);
       case 'ex-ai': return makeExercises(true);
       case 'ex-copy': return copyEx();
@@ -479,7 +480,7 @@
   /* --- 元素 --- */
   function R(x, y, w, h, o) { return Object.assign({ t: 'rect', x: x, y: y, w: w, h: h }, o); }
   function T(x, y, w, h, runs, o) { return Object.assign({ t: 'text', x: x, y: y, w: w, h: h, runs: typeof runs === 'string' ? [{ text: runs }] : runs }, o); }
-  var FONT = { kai: ["'Noto Serif','Cambria',var(--kai)", 'KaiTi'], zh: ["'Noto Serif','Cambria','SimSun','Songti SC','STSong',serif", 'SimSun'], py: ['var(--pinyin)', 'Cambria'], pyb: ["'Segoe UI Black','Arial Black','Segoe UI',var(--sans)", 'Segoe UI Black'] };
+  var FONT = { kai: ["'Noto Serif','Cambria',var(--kai)", 'KaiTi'], zh: ["'Noto Serif','Cambria','SimSun','Songti SC','STSong',serif", 'SimSun'], py: ['var(--pinyin)', 'Cambria'], pyb: ["'Segoe UI Black','Arial Black','Segoe UI',var(--sans)", 'Segoe UI Black'], emo: ["'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif", 'Segoe UI Emoji'] };
   function textW(s, pt, ls) { var w = 0; for (var i = 0; i < s.length; i++) w += /[　-鿿＀-￯]/.test(s[i]) ? 1 : 0.58; return w * pt / 72 + (ls || 0) * s.length / 72; }
   function caps(x, y, w, h, text, th, o) { return T(x, y, w, h, text, Object.assign({ size: th.kid ? 10 : 8, bold: true, color: th.kid ? th.at : th.ink2, font: 'py', ls: 1.6, valign: 'middle' }, o)); }
   /* 小学风格的版心比默认（0.5–9.5 × 0.55–5.2 英寸）小：共用页面整体等比缩进版心，避免压到黑板框、粉笔槽和装饰 */
@@ -1465,6 +1466,48 @@
     var NL = String.fromCharCode(10);
     return { kind: 'syn', els: e, notes: g.key + NL + NL + g.rows.map(function (r) { return r.w + '：' + r.use + '  例：' + r.ex.replace(/ /g, '') + '  ' + r.py; }).join(NL) + (g.errs.length ? NL + NL + '易错：' + NL + g.errs.map(function (x) { return '✗ ' + x.x + '  →  ✓ ' + x.v + '（' + x.why + '）'; }).join(NL) : '') + (g.tip ? NL + NL + '课堂：' + g.tip : '') };
   }
+  /* --- 互动游戏：网页游戏（games.html）的链接。网页放映用相对地址；PPT 里用公开网址（本地预览时退回到 GitHub Pages） --- */
+  var PAGES = 'https://callmenanh-26.github.io/hskjiaoxuejiaocai/';
+  function gameUrl(g, rel) {
+    var q = 'games.html?' + (g ? 'g=' + g + '&' : '') + 'w=' + encodeURIComponent(cart.join(',')) + '&t=2';
+    if (rel) return q;
+    var here = location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '');
+    return (/^https?:/.test(here) && !/localhost|127\.0\.0\.1/.test(location.hostname) ? here : PAGES) + q;
+  }
+  var GAME_CARDS = [['flash', '🃏', '闪卡', '看图、看字、听音'], ['quest', '🗺️', '闯关寻宝', '答对开宝箱，解锁下一关'], ['tug', '🪢', '拔河大赛', '两队同屏抢答'], ['memory', '🎴', '翻牌配对', '汉字配图片'], ['mole', '🐹', '听音打地鼠', '听音找词，30 秒']];
+  function gamesSlide(th) {
+    var e = []; tagEl(e, th, '游戏时间 · Game time');
+    e.push(caps(5.0, 0.64, 4.5, 0.3, 'CLICK A GAME TO OPEN', th, { align: 'right', ls: 2 }));
+    var cw = 2.8, ch = 1.78, gx = 0.3, fills = th.key === 'bubble' ? [th.blueSoft, th.pinkSoft] : th.kid ? TILES : [th.soft, th.a2soft];
+    GAME_CARDS.forEach(function (g, k) {
+      var row = k < 3 ? 0 : 1, n = row ? 2 : 3, col = row ? k - 3 : k, x = 0.5 + (9 - (n * cw + (n - 1) * gx)) / 2 + col * (cw + gx), y = 1.3 + row * (ch + 0.22);
+      card(e, th, x, y, cw, ch, {});
+      e.push(R(x + 0.18, y + 0.2, 0.95, 0.95, { fill: fills[k % fills.length], line: th.key === 'board' ? LINE : null, lw: 1.2, r: 0.24 }));
+      e.push(T(x + 0.18, y + 0.2, 0.95, 0.95, g[1], { size: 34, font: 'emo', align: 'center', valign: 'middle', lh: 1 }));
+      e.push(T(x + 1.25, y + 0.22, cw - 1.35, 0.5, g[2], { size: g[2].length > 4 ? Z(th, 15, 16) : Z(th, 18, 21), bold: true, font: 'kai', color: th.ink, valign: 'middle' }));
+      e.push(T(x + 1.25, y + 0.7, cw - 1.35, 0.5, g[3], { size: Z(th, 10.5, 12), color: th.ink2, valign: 'top', lh: 1.25 }));
+      pill(e, x + 0.18, y + ch - 0.46, '▶ 点击打开游戏', { fill: th.kid ? th.tag : th.accent, color: th.kid ? th.tagInk : th.onA, line: th.key === 'board' ? LINE : null, size: Z(th, 10, 11.5), h: 0.32 });
+      e.push({ t: 'link', x: x, y: y, w: cw, h: ch, url: gameUrl(g[0]), href: gameUrl(g[0], true), tip: g[2] });
+    });
+    e.push(T(0.5, 5.0, 9, 0.22, '所有游戏：' + gameUrl('').split('?')[0] + '（链接里已带上本课的 ' + cart.length + ' 个词）', { size: 8, color: th.ink2, font: 'py', align: 'center', valign: 'middle' }));
+    return { kind: 'games', els: e, notes: '点击卡片在浏览器里打开游戏（需要联网）。\n闪卡：热身 / 复习；闯关寻宝：分队答题开宝箱；拔河大赛：两队同屏抢答；翻牌配对：汉字配图片；听音打地鼠：听力。\n游戏首页：' + gameUrl('') };
+  }
+  /* 闪卡（PPT 里直接用）：先看图（没有图就看英文意思），点击 / 下一页出汉字、拼音 */
+  function flashSlide(I, k, n, th) {
+    var e = []; tagEl(e, th, '闪卡 · Flashcard ' + (k + 1) + '/' + n);
+    e.push(caps(5.0, 0.64, 4.5, 0.3, 'WHAT IS IT?', th, { align: 'right', ls: 2 }));
+    var x = 0.75, y = 1.35, w = 4.9, h = 3.68;
+    if (I.img) { e.push(R(x - 0.1, y - 0.1, w + 0.2, h + 0.2, { fill: '#ffffff', line: th.kid ? (th.key === 'board' ? LINE : th.accent) : th.frame, lw: 2, r: 0.2, shadow: true })); e.push({ t: 'img', x: x, y: y, w: w, h: h, src: I.img.src }); }
+    else { card(e, th, x - 0.1, y - 0.1, w + 0.2, h + 0.2, {}); e.push(T(x, y, w, h, I.en, { size: 30, color: th.ink, font: 'py', align: 'center', valign: 'middle', italic: true })); }
+    card(e, th, 6.0, 1.25, 3.5, 3.88, {});
+    e.push(Object.assign(T(6.0, 1.25, 3.5, 3.88, '？', { size: 110, bold: true, color: th.key === 'bubble' ? '#dd7896' : th.at, font: 'kai', align: 'center', valign: 'middle' }), { onlyQ: true }));
+    e.push(T(6.0, 1.45, 3.5, 1.9, I.w, { size: hzSize(I.w, 96), bold: true, color: th.ink, font: 'kai', align: 'center', valign: 'middle', hide: true, lh: 1 }));
+    e.push(T(6.0, 3.35, 3.5, 0.6, I.py, { size: 28, bold: true, color: th.at, font: 'py', align: 'center', valign: 'middle', hide: true }));
+    e.push(T(6.1, 3.95, 3.3, 0.5, I.en, { size: 12, color: th.ink2, font: 'py', italic: true, align: 'center', valign: 'middle', hide: true }));
+    e.push(Object.assign(say(7.53, 4.5, 0.44, I.w, th.accent), { hide: true }));
+    revealHint(e, th);
+    return { kind: 'flash', els: e, notes: '闪卡：先让学生看图说出词语，再点击出答案。\n' + I.w + '  ' + I.py + '  ' + I.en };
+  }
   function buildSlides(th, dlg) {
     var S = [], P = deck.parts, L = LAY[th.key] || LAY.ink;
     if (P.cover) S.push(L.cover(th));
@@ -1474,6 +1517,7 @@
       if (P.word) S.push(L.word(I, i, th));
       if (P.use) { var u = L.use(I, th); if (u) S.push(u); }
     });
+    if (P.flash) cart.forEach(function (w, k) { S.push(fitArea(flashSlide(info(w), k, cart.length, th), th)); });
     if (P.syn) synGroupsFor(cart).slice(0, 10).forEach(function (g) { S.push(fitArea(synSlide(g, th), th)); });
     if (P.dialog && dlg) S.push(fitArea(dialogSlide(dlg, th), th));
     var add = function (list, n, fn) { var c = chunks(list, n); c.forEach(function (ws, k) { var g = fn(ws, th, k + 1, c.length); if (g) S.push(fitArea(g, th)); }); };
@@ -1481,6 +1525,7 @@
     if (P.gCloze) add(cart.filter(function (w) { return exFor(w); }), 5, clozeGame);
     if (P.gTrans) add(cart.filter(function (w) { return exFor(w); }), 5, transGame);
     if (P.review) for (var k = 0; k < cart.length; k += 20) S.push(fitArea(reviewSlide(cart.slice(k, k + 20), th, k), th));
+    if (P.games) S.push(fitArea(gamesSlide(th), th));
     return S;
   }
 
@@ -1506,6 +1551,7 @@
       if (e.t === 'img' && e.sticker) return '<div class="se sd" style="' + pos + '"><img src="' + esc(e.src) + '" alt=""></div>';
       if (e.t === 'img') return e.deco ? '<div class="se sd" style="' + pos + '"><img src="' + e.url + '" alt=""></div>' : '<div class="se si" style="' + pos + '"><img src="' + esc(e.src) + '" alt="" loading="lazy"></div>';
       if (e.t === 'stroke') return '<div class="se sw" data-ch="' + esc(e.ch) + '" style="' + pos + 'background-color:' + (e.bg || th.card) + ';background-image:' + gridSvg(th.grid) + ';color:' + th.ink + ';font-size:' + cq(e.w * 72 * 0.8) + '"><span>' + esc(e.ch) + '</span></div>';
+      if (e.t === 'link') return '<a class="se slink" style="' + pos + '" href="' + esc(e.href || e.url) + '" target="_blank" rel="noopener" title="' + esc(e.tip || '') + '"></a>';
       if (e.t === 'say') return '<span class="se say" role="button" data-say="' + esc(e.text.replace(/ /g, '')) + '" style="' + pos + 'background:' + (e.fill || th.accent) + ';color:' + onColor(e.fill || th.accent) + '" title="朗读">' + ICON_PLAY + '</span>';
       return '';
     }
@@ -1524,7 +1570,7 @@
       '<label class="sw-pick" title="自选颜色"><input type="color" id="deckColor" value="' + th.accent + '"></label><button class="btn ghost sm" data-color="">默认</button>' +
       '<div class="palette">' + ['bg', 'tile', 'card', 'frame', 'accent', 'a2', 'ink'].map(function (k) { return '<i style="background:' + th[k] + '"></i>'; }).join('') + '<span>背景、卡片、图片框都按主色自动配色</span></div>';
     $('deckTitle').value = deck.title;
-    var P = [['cover', '封面'], ['warm', '课堂导入（引入活动）'], ['word', '词卡（字、拼音、意思、图片）'], ['stroke', '词卡上的笔顺动画'], ['use', '搭配 · 例句'], ['syn', '近义词辨析（含易错句）'], ['dialog', '情境对话（AI 生成）'], ['gPic', '游戏：看图说词'], ['gCloze', '游戏：选词填空'], ['gTrans', '游戏：翻译挑战'], ['review', '游戏：读一读']];
+    var P = [['cover', '封面'], ['warm', '课堂导入（引入活动）'], ['word', '词卡（字、拼音、意思、图片）'], ['stroke', '词卡上的笔顺动画'], ['use', '搭配 · 例句'], ['syn', '近义词辨析（含易错句）'], ['dialog', '情境对话（AI 生成）'], ['flash', '闪卡（PPT 内：看图 → 点击出答案）'], ['gPic', '游戏：看图说词'], ['gCloze', '游戏：选词填空'], ['gTrans', '游戏：翻译挑战'], ['review', '游戏：读一读'], ['games', '游戏时间（链接到网页游戏：闯关寻宝、拔河、配对、打地鼠…）']];
     $('deckParts').innerHTML = P.map(function (p) { return '<label><input type="checkbox" data-part="' + p[0] + '"' + (deck.parts[p[0]] ? ' checked' : '') + '> ' + p[1] + '</label>'; }).join('');
     $('deckHint').innerHTML = '<span class="ver">版本 2026-12-05 · 朗读音频 ' + Object.keys(window.H1_AUDIO || {}).length + ' 条' + (location.protocol === 'file:' ? ' · 本地文件模式（PPT 无法放入音频）' : '') + '</span><b>网页放映</b>：笔顺实时演示，点 🔊 朗读。<br><b>PPTX</b>：笔顺是 GIF 动图（放映时会动）；词和例句旁的 🔊 已嵌入朗读音频（神经网络语音），放映时点击播放（AI 生成的对话没有音频）。' + (location.protocol === 'file:' ? '<br><b>注意</b>：直接打开本地文件时，PPT 里放不进图片和音频；请用网站（GitHub Pages）或本地服务器打开。' : '');
     renderThumbs();
@@ -1589,6 +1635,7 @@
     document.body.appendChild(showEl);
     showEl.addEventListener('click', function (e) {
       var b = e.target.closest('[data-say]'); if (b) return speak(b.dataset.say);
+      if (e.target.closest('.slink')) return;
       var n = e.target.closest('[data-nav]');
       if (n) { var v = n.dataset.nav; if (v === 'x') return endShow(); if (v === 'fs') return toggleFs(); return go(+v); }
       if (e.target.closest('.sw')) { var i = [].indexOf.call(showEl.querySelectorAll('.sw'), e.target.closest('.sw')); if (showWriters[i]) showWriters[i].animateCharacter(); return; }
@@ -1746,6 +1793,8 @@
   }
   var hex = function (c) { return (c || '#000000').replace('#', '').toUpperCase(); };
   var tick = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
+  var clearPng = null;
+  function CLEAR_PNG() { return clearPng || (clearPng = canvas(4, 4).toDataURL('image/png')); }
   async function exportPptx(btn) {
     if (!cart.length) return toast('词汇篮是空的。');
     if (!window.PptxGenJS || !window.gifenc) return toast('PPT 组件没有加载成功，请刷新页面。');
@@ -1788,6 +1837,8 @@
             var data = e.data || (e.sticker ? await pngData(e.src) : await imgData(e.src));
             if (data) sl.addImage(Object.assign({}, box, { data: data }));
             else { missingImg++; sl.addText('（图片）', Object.assign({}, box, { align: 'center', valign: 'middle', fontSize: 12, color: hex(th.ink2), fontFace: 'Microsoft YaHei' })); }
+          } else if (e.t === 'link') {
+            sl.addImage(Object.assign({}, box, { data: CLEAR_PNG(), hyperlink: { url: e.url.replace(/&/g, '&amp;'), tooltip: e.tip || '' } }));
           } else if (e.t === 'stroke') {
             sl.addImage(Object.assign({}, box, { data: strokeGif(e.ch, th, e.bg) }));
             await tick();

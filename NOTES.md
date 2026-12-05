@@ -1,23 +1,29 @@
-# NOTES — trạng thái dự án (cập nhật 2026-12-05, phiên 2)
+# NOTES — trạng thái dự án (cập nhật 2026-12-06)
 
 ## Trạng thái hiện tại
-Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. Phiên này làm lại 2 mẫu slide trẻ em theo phản hồi và thêm mẫu thứ ba `bubble` 粉蓝泡泡 (hồng-xanh).
+Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. Có 3 mẫu slide trẻ em: `board`, `pop`, `bubble`. Phiên này thêm trang game tương tác `games.html`, gắn vào slide bằng link.
 
 ## Đã làm trong phiên này
-- Phản hồi của người dùng: slide chưa mềm/cute, mây và khung chữ bị che, cỡ chữ nhỏ và chìm vào nền. Người dùng muốn thêm phong cách hồng-xanh.
-- `board`: bỏ mây khỏi nền. Ghim nằm trên khung. Phấn và giẻ lau dời sang góc trái dưới. Góc bảng bo tròn hơn.
-- Vùng an toàn `AREA` + `fitArea()`: các slide dùng chung tự co vào vùng an toàn của từng mẫu. Các slide này là 课堂导入, 近义词, 对话, 3 trò chơi và 读一读. Nhờ vậy nội dung không đè lên khung bảng, máng phấn hay trang trí.
-- Cỡ chữ cho mẫu trẻ em (`th.kid`, hàm `Z(th, thường, trẻ_em)`):
-  - Nghĩa 19pt, ví dụ 20pt, pinyin 12pt.
-  - Hộp chữ nền sáng, chữ tối. Không còn chữ trắng trên nền cam hay xanh lá.
-- 课堂导入: nhãn hoạt động nằm trên viền thẻ để phần mô tả không bị cắt.
-- 读一读: khi ít từ, thẻ to hơn và căn giữa.
-- Mẫu mới `bubble` 粉蓝泡泡: nền xanh nhạt, các mảng hồng/xanh, bảng trắng bo tròn.
-  - Linh vật vẽ bằng canvas, có gradient 3D: chim tròn (`paintPuff`), bóng bay (`paintBalloons`), mây mặt cười (`paintCloudFace`).
-- PPTX: chữ Latin trong ô 楷体/宋体 được tách thành đoạn Cambria riêng. Lỗi giãn chữ kiểu "HSK 1 · 生词" đã hết.
+- Người dùng muốn thêm game, không chỉ bài tập thường. Ví dụ họ nêu: flash card, thi đua, trả lời đúng thì mở thưởng và vượt ải. Game dựa trên các từ giáo viên chọn và được tích hợp vào slide; nếu slide không làm được thì mở bằng link.
+- `games.html` + `games.js` + `games.css`:
+  - Chạy độc lập. Đọc từ trong `?w=词1,词2`; không có thì lấy giỏ từ (`h1ref-cart`). `?g=` mở thẳng một trò, `?t=` là số đội (1–4).
+  - Năm trò: 闪卡, 闯关寻宝, 拔河大赛, 翻牌配对, 听音打地鼠.
+    - 闯关寻宝: đi theo bản đồ, đúng thì mở rương lấy sao hoặc nhiệm vụ nhỏ, sai thì đội sau giành quyền trả lời.
+    - 拔河大赛: hai đội chia đôi màn hình.
+    - 听音打地鼠: mỗi đội 30 giây.
+  - Câu hỏi tự sinh từ dữ liệu: ảnh, âm thanh, pinyin, nghĩa tiếng Anh, câu ví dụ bỏ trống, câu `drill` dạng `choice`.
+  - Điểm đội cộng dồn qua các trò. Âm hiệu ứng tạo bằng WebAudio, không cần file.
+- Slide:
+  - Phần `games` 游戏时间: 5 thẻ có link mở trò tương ứng.
+    - Web dùng link tương đối.
+    - PPTX dùng ảnh trong suốt gắn hyperlink, trỏ tới GitHub Pages. Khi chạy ở localhost cũng trỏ về Pages.
+  - Phần `flash` 闪卡 (mặc định tắt): ảnh → ？, bấm thì hiện chữ Hán, pinyin và 🔊. Bản PPTX tự tách thành trang câu hỏi và trang đáp án.
+  - Bảng 课件 có thêm nút 🎮 游戏乐园.
+- Gotcha: pptxgen không escape `&` trong URL hyperlink. Phải truyền `&amp;`, nếu không slide mất layout/nền.
 - Đã kiểm tra:
-  - Web: chụp bằng Chrome headless.
-  - PPTX: xuất cả 3 mẫu, render qua PowerPoint COM, xem các trang bìa, 课堂导入 và 搭配.
+  - Chụp từng trò bằng Chrome headless, có bấm tự động.
+  - Chạy cả 5 trò tới màn kết quả, không có lỗi JS.
+  - Xuất PPTX, mở bằng PowerPoint: đọc được 5 link và có nền.
 
 ## Quyết định đã chốt
 - Mẫu cho trẻ em lấy từ vựng làm trung tâm, vì người dùng chê bản cũ rối.
@@ -32,14 +38,16 @@ Trang tham khảo giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu. P
 - Trang đối thoại (AI) chưa xem với mẫu mới vì cần khoá API.
 
 ## Việc tiếp theo
-1. Chờ người dùng nhận xét 3 mẫu `board` / `pop` / `bubble`, rồi chỉnh theo phản hồi.
+1. Chờ người dùng thử 5 trò và slide 游戏时间 / 闪卡, rồi chỉnh theo phản hồi.
+2. (Tuỳ chọn) Có thể thêm trò khác như 幸运转盘 (vòng quay) hoặc 随机点名 (gọi tên ngẫu nhiên); thêm mã QR để học sinh mở trên điện thoại.
 
 ## Cách xem slide khi khung trình duyệt bị ẩn
 Khung trình duyệt thường ở trạng thái `document.hidden` nên ảnh chụp không cập nhật. Thay vào đó:
 - Tạo tạm `_cap.html`. Trang này đặt `localStorage` (giỏ từ, mẫu), nạp `index.html` trong iframe, gọi `H1studio.open('deck')` rồi chép các `.sl` ra ngoài.
 - Chụp bằng `chrome.exe --headless --screenshot --virtual-time-budget=9000`. Không truyền chữ Hán qua tham số dòng lệnh PowerShell.
 - PPTX: lấy `H1studio.lastPptx`, POST về một máy nhận nhỏ ở cổng 8771, rồi dùng PowerPoint COM `Slide.Export`.
-- Nhớ xoá `_cap.html` sau khi dùng.
+- Game: `_gcap.html` nạp `games.html` trong iframe 1280×720 và bấm theo kịch bản (mở ô, chọn đáp án, mở rương…).
+- Nhớ xoá `_cap.html` và `_gcap.html` sau khi dùng.
 
 ## Lệnh
 - Xem trước: launch config `hsk1-giaovien` (`node tools/serve.js`, cổng 8770).
@@ -49,6 +57,7 @@ Khung trình duyệt thường ở trạng thái `document.hidden` nên ảnh ch
 ## File quan trọng
 - `index.html`: tải script kèm `?v=` để phá cache; tăng số này khi sửa JS/CSS.
 - `app.js`: trang từ, tìm kiếm, phần 辨析.
+- `games.html` / `games.js` / `games.css`: trang game (闪卡, 闯关寻宝, 拔河, 翻牌配对, 打地鼠).
 - `studio.js`: giỏ từ, slide (`STYLES`, `themeNow`, `background()`, `LAY.*`, `AREA`/`fitArea`), xuất PPTX, bài tập, AI.
 - `data/words-NN.js`: dữ liệu 300 từ.
 - `data/syn-deep.js`: nhóm cận nghĩa.

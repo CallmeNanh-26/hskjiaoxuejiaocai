@@ -263,3 +263,6 @@ body.chat-open .chat-fab, body.st-open .chat-fab { display: none; }
 .chat-in .btn.stop { background: var(--terra); }
 @media (max-width: 640px) { .chat { inset: 0; width: auto; border-radius: 0; } .chat-fab span { display: none; } }
 @media print { .chat, .chat-fab { display: none !important; } }
+.sl .slink { display: block; border-radius: 1.6cqw; cursor: pointer; transition: box-shadow .15s; }
+.sl .slink:hover { box-shadow: 0 0 0 .5cqw rgba(255, 196, 70, .9); }
+.sl.mini .slink { pointer-events: none; }
