@@ -7,6 +7,8 @@
   var IDX = {}; LIST.forEach(function (r, i) { IDX[r[0]] = i; });
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var L = window.L || function (s, v) { return v ? s.replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; }) : s; };
+  var gloss = function (r) { return L.gloss ? L.gloss(r) : r[3]; };
   var speak = function (t, r) { if (window.H1speak) window.H1speak(t, r); };
   var toast = function (m) { if (window.H1toast) window.H1toast(m); else alert(m); };
   var store = {
@@ -50,15 +52,15 @@
     if ($('cartN')) $('cartN').textContent = n;
     document.querySelectorAll('.st-tabs .cnt').forEach(function (el) { el.textContent = n; });
     var b = document.querySelector('#main .cart-add');
-    if (b) { var on = cart.indexOf(b.dataset.cartToggle) >= 0; b.classList.toggle('in', on); b.innerHTML = ICON_BASKET + (on ? ' 已在词汇篮' : ' 加入词汇篮'); }
+    if (b) { var on = cart.indexOf(b.dataset.cartToggle) >= 0; b.classList.toggle('in', on); b.innerHTML = ICON_BASKET + ' ' + L(on ? '已在词汇篮' : '加入词汇篮'); }
   }
 
   /* 顶栏按钮 + 词页按钮 */
   (function () {
     var top = document.querySelector('.top'), prog = $('progress');
     var btn = document.createElement('button');
-    btn.className = 'cart-btn'; btn.id = 'cartBtn'; btn.title = '词汇篮：做课件、出练习';
-    btn.innerHTML = ICON_BASKET + '<span class="lbl">词汇篮</span><b id="cartN">0</b>';
+    btn.className = 'cart-btn'; btn.id = 'cartBtn'; btn.title = L('词汇篮：做课件、出练习');
+    btn.innerHTML = ICON_BASKET + '<span class="lbl">' + L('词汇篮') + '</span><b id="cartN">0</b>';
     top.insertBefore(btn, prog);
     btn.addEventListener('click', function () { openStudio(cart.length ? 'deck' : 'cart'); });
   })();
@@ -71,7 +73,7 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-cart-toggle]'); if (!b) return;
     var w = b.dataset.cartToggle, added = toggleWord(w);
-    toast(added ? '已加入词汇篮：' + w + '（共 ' + cart.length + ' 个）' : '已从词汇篮移除：' + w);
+    toast(added ? L('已加入词汇篮：{w}（共 {n} 个）', { w: w, n: cart.length }) : L('已从词汇篮移除：{w}', { w: w }));
   });
 
   /* =====================================================================
@@ -79,7 +81,7 @@
      ===================================================================== */
   var tab = 'cart';
   var deck = Object.assign({ tpl: 'ink', accent: '', title: '', parts: {} }, store.get('h1ref-deck', {}));
-  deck.parts = Object.assign({ cover: true, warm: true, word: true, stroke: true, use: true, gPic: true, gCloze: true, gTrans: true, review: true, dialog: false, syn: true, flash: false, games: true }, deck.parts);
+  deck.parts = Object.assign({ cover: true, warm: true, word: true, stroke: true, use: true, gPic: true, gCloze: true, gTrans: true, review: true, dialog: false, reading: false, syn: true, flash: false, games: true }, deck.parts);
   var EXT = [
     ['blank', '选词填空', 'Fill in the blank', 5],
     ['listen', '听力选择', 'Listening', 5],
@@ -93,53 +95,56 @@
   var saveDeck = function () { store.set('h1ref-deck', deck); };
   var saveEx = function () { store.set('h1ref-excfg', exCfg); };
 
+  /* 小标题：中文界面副标题是英文；英文 / 越南语界面副标题显示中文 */
+  function H3(zh, en) { return '<h3>' + L(zh) + ' <small' + (L.lang === 'zh' ? '' : ' lang="zh"') + '>' + (L.lang === 'zh' ? en : zh) + '</small></h3>'; }
   var studio = document.createElement('div');
   studio.className = 'studio'; studio.id = 'studio'; studio.hidden = true;
   studio.innerHTML =
     '<div class="st-panel">' +
     '<header class="st-head"><div class="st-tabs">' +
-    '<button data-tab="cart">词汇篮 <b class="cnt">0</b></button><button data-tab="deck">课件 · 放映 / PPT</button><button data-tab="ex">练习 · 出题</button></div>' +
-    '<span class="sp"></span><button class="st-chat" data-act="chat">教学助手</button><button class="st-ai" data-act="ai-open" title="选择 AI 服务，填写你自己的 API key">AI 设置<i class="dot"></i></button>' +
-    '<button class="icon-btn st-x" data-act="close" aria-label="关闭">✕</button></header>' +
+    '<button data-tab="cart">' + L('词汇篮') + ' <b class="cnt">0</b></button><button data-tab="deck">' + L('课件 · 放映 / PPT') + '</button><button data-tab="ex">' + L('练习 · 出题') + '</button></div>' +
+    '<span class="sp"></span><button class="st-chat" data-act="chat">' + L('教学助手') + '</button><button class="st-ai" data-act="ai-open" title="' + L('选择 AI 服务，填写你自己的 API key') + '">' + L('AI 设置') + '<i class="dot"></i></button>' +
+    '<button class="icon-btn st-x" data-act="close" aria-label="' + L('关闭') + '">✕</button></header>' +
     '<div class="st-body">' +
     /* 词汇篮 */
     '<section class="pane" data-pane="cart">' +
-    '<div class="cart-tools"><input id="cartIn" type="text" autocomplete="off" placeholder="输入词语或序号添加，例：爱 爸爸 吃　或　1-20"><button class="btn" data-act="cart-add">添加</button>' +
-    '<button class="btn ghost" data-act="cart-cur">+ 当前页的词</button><span class="sp"></span><button class="btn ghost" data-act="cart-shuffle">打乱顺序</button><button class="btn ghost" data-act="cart-clear">清空</button></div>' +
+    '<div class="cart-tools"><input id="cartIn" type="text" autocomplete="off" placeholder="' + L('输入词语或序号添加，例：爱 爸爸 吃　或　1-20') + '"><button class="btn" data-act="cart-add">' + L('添加') + '</button>' +
+    '<button class="btn ghost" data-act="cart-cur">' + L('+ 当前页的词') + '</button><span class="sp"></span><button class="btn ghost" data-act="cart-shuffle">' + L('打乱顺序') + '</button><button class="btn ghost" data-act="cart-clear">' + L('清空') + '</button></div>' +
     '<ol class="cart-list" id="cartList"></ol>' +
-    '<div class="cart-next"><button class="btn big" data-tab="deck">用这些词做课件 →</button><button class="btn big alt" data-tab="ex">用这些词出练习 →</button></div>' +
+    '<div class="cart-next"><button class="btn big" data-tab="deck">' + L('用这些词做课件 →') + '</button><button class="btn big alt" data-tab="ex">' + L('用这些词出练习 →') + '</button></div>' +
     '</section>' +
     /* 课件 */
     '<section class="pane" data-pane="deck" hidden><div class="deck-grid"><aside class="opts">' +
-    '<h3>模板 <small>Template</small></h3><div class="tpls" id="tpls"></div>' +
-    '<h3>主色 <small>Accent colour</small></h3><div class="swatches" id="swatches"></div>' +
-    '<h3>标题 <small>Title</small></h3><input id="deckTitle" type="text" placeholder="例：第三课 生词">' +
-    '<h3>内容 <small>Slides</small></h3><div class="checks" id="deckParts"></div>' +
-    '<div class="go"><button class="btn big" data-act="present">▶ 网页放映</button><button class="btn big alt" data-act="pptx">⬇ 下载 PPTX</button><button class="btn big alt" data-act="games">🎮 游戏乐园</button></div>' +
+    H3('模板', 'Template') + '<div class="tpls" id="tpls"></div>' +
+    H3('主色', 'Accent colour') + '<div class="swatches" id="swatches"></div>' +
+    H3('标题', 'Title') + '<input id="deckTitle" type="text" placeholder="' + L('例：第三课 生词') + '">' +
+    H3('内容', 'Slides') + '<div class="checks" id="deckParts"></div>' +
+    '<div class="go"><button class="btn big" data-act="present">' + L('▶ 网页放映') + '</button><button class="btn big alt" data-act="pptx">' + L('⬇ 下载 PPTX') + '</button><button class="btn big alt" data-act="games">' + L('🎮 游戏乐园') + '</button></div>' +
     '<p class="hint" id="deckHint"></p>' +
-    '</aside><div class="thumbs-wrap"><div class="thumbs-head"><b id="deckCount"></b><span>点击任意一页，从这一页开始放映。</span></div><div class="thumbs" id="thumbs"></div></div></div></section>' +
+    '</aside><div class="thumbs-wrap"><div class="thumbs-head"><b id="deckCount"></b><span>' + L('点击任意一页，从这一页开始放映。') + '</span></div><div class="thumbs" id="thumbs"></div></div></div></section>' +
     /* 练习 */
     '<section class="pane" data-pane="ex" hidden><div class="ex-grid"><aside class="opts">' +
-    '<h3>题型 · 数量 <small>Types</small></h3><div class="extypes" id="exTypes"></div>' +
-    '<h3>给 AI 的要求 <small>可不填</small></h3><textarea id="exNote" rows="3" placeholder="例：情境是在饭店点菜；句子再短一点；多练习“几”和“多少”。"></textarea>' +
-    '<div class="go"><button class="btn big" data-act="ex-local">⚡ 快速生成</button><button class="btn big alt" data-act="ex-ai">✨ AI 生成</button></div>' +
-    '<p class="hint"><b>快速生成</b>：用本站的例句马上出题，不需要 API key。<br><b>AI 生成</b>：用「AI 设置」里选的服务（DeepSeek、通义千问等）按你的要求写新题，只用 HSK1 词；几种题型同时生成，边写边显示。用到 HSK1 以外的字会标出来。</p>' +
-    '</aside><div class="ex-main"><div class="ex-bar"><label class="tog"><input type="checkbox" id="exAns"> 显示答案（教师版）</label><span class="sp"></span><span class="stat" id="exStat"></span>' +
-    '<button class="btn ghost" data-act="ex-copy">复制文字</button><button class="btn ghost" data-act="ex-print">打印 / 存 PDF</button></div>' +
-    '<div class="ex-out" id="exOut"><p class="empty">在左边选好题型和数量，点“快速生成”或“AI 生成”。</p></div></div></div></section>' +
+    H3('题型 · 数量', 'Types') + '<div class="extypes" id="exTypes"></div>' +
+    '<h3>' + L('给 AI 的要求') + ' <small>' + L('可不填') + '</small></h3><textarea id="exNote" rows="3" placeholder="' + L('例：情境是在饭店点菜；句子再短一点；多练习“几”和“多少”。') + '"></textarea>' +
+    '<div class="go"><button class="btn big" data-act="ex-local">' + L('⚡ 快速生成') + '</button><button class="btn big alt" data-act="ex-ai">' + L('✨ AI 生成') + '</button></div>' +
+    '<p class="hint">' + L('<b>快速生成</b>：用本站的例句马上出题，不需要 API key。<br><b>AI 生成</b>：用「AI 设置」里选的服务（硅基流动或 Gemini）按你的要求写新题，只用 HSK1 词；几种题型同时生成，边写边显示。用到 HSK1 以外的字会标出来。') + '</p>' +
+    '</aside><div class="ex-main"><div class="ex-bar"><label class="tog"><input type="checkbox" id="exAns"> ' + L('显示答案（教师版）') + '</label><span class="sp"></span><span class="stat" id="exStat"></span>' +
+    '<button class="btn ghost" data-act="ex-copy">' + L('复制文字') + '</button><button class="btn ghost" data-act="ex-print">' + L('打印 / 存 PDF') + '</button></div>' +
+    '<div class="ex-out" id="exOut"><p class="empty">' + L('在左边选好题型和数量，点“快速生成”或“AI 生成”。') + '</p></div></div></div></section>' +
     '</div></div>' +
     /* AI 设置 */
     '<dialog class="ai-dlg" id="aiDlg"><form method="dialog">' +
-    '<h3>AI 设置 <small>粘贴任意一家 AI 的 API key，网页会自动识别是哪一家。</small></h3>' +
-    '<label class="fld">API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="在这里粘贴 API key"></label>' +
+    '<h3>' + L('AI 设置') + ' <small>' + L('两步：选 AI 服务 → 粘贴 key，网页会马上检查能不能用。') + '</small></h3>' +
+    '<div class="fld"><span><b class="stp">1</b>' + L('选 AI 服务') + '</span><div class="pvs" id="aiProv"></div></div>' +
+    '<p class="getkey" id="aiGet"></p>' +
+    '<label class="fld"><span><b class="stp">2</b>' + L('粘贴 API key') + '</span><span class="keyrow"><input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="' + L('在这里粘贴 API key') + '"><button type="button" class="eye" data-act="ai-eye" title="' + L('显示 / 隐藏') + '">👁</button></span></label>' +
     '<div class="detect" id="aiDetect"></div>' +
-    '<label class="row"><input type="checkbox" id="aiRemember"> 在这台电脑上记住（不勾选则关掉网页就清除）</label>' +
-    '<details class="adv"><summary>高级：手动选择服务商、模型、接口地址</summary>' +
-    '<label class="fld">AI 服务<select id="aiProv"></select></label>' +
-    '<label class="fld">模型<input id="aiModelIn" type="text" autocomplete="off" spellcheck="false"></label>' +
-    '<label class="fld" id="aiUrlRow">接口地址（OpenAI 兼容 /chat/completions）<input id="aiUrlIn" type="text" autocomplete="off" spellcheck="false"></label></details>' +
-    '<p class="hint" id="aiHint"></p>' +
-    '<div class="acts"><button type="button" class="btn ghost" data-act="ai-test">测试连接</button><span class="stat" id="aiStat"></span><span class="sp"></span><button class="btn" value="ok">完成</button></div>' +
+    '<label class="row"><input type="checkbox" id="aiRemember"> ' + L('在这台电脑上记住（不勾选：关掉网页就自动清除，更安全）') + '</label>' +
+    '<p class="safe" id="aiHint"></p>' +
+    '<details class="adv"><summary>' + L('高级：模型') + '</summary>' +
+    '<label class="fld">' + L('模型（一般不用改）') + '<input id="aiModelIn" type="text" autocomplete="off" spellcheck="false"></label>' +
+    '</details>' +
+    '<div class="acts"><button type="button" class="btn ghost" data-act="ai-clear">' + L('删除 key') + '</button><span class="stat" id="aiStat"></span><span class="sp"></span><button type="button" class="btn ghost" data-act="ai-test">' + L('再测一次') + '</button><button class="btn" value="ok">' + L('完成') + '</button></div>' +
     '</form></dialog>';
   document.body.appendChild(studio);
 
@@ -157,18 +162,18 @@
 
   function renderCart() {
     var ol = $('cartList');
-    if (!cart.length) { ol.innerHTML = '<li class="empty">词汇篮是空的。<br>在任意词页点 <b>加入词汇篮</b>，或在上面输入词语 / 序号（如 <b>1-20</b>）。</li>'; return; }
+    if (!cart.length) { ol.innerHTML = '<li class="empty">' + L('词汇篮是空的。<br>在任意词页点 <b>加入词汇篮</b>，或在上面输入词语 / 序号（如 <b>1-20</b>）。') + '</li>'; return; }
     ol.innerHTML = cart.map(function (w, i) {
       var r = LIST[IDX[w]];
-      return '<li><span class="n">' + (i + 1) + '</span><a class="hz" href="#/' + encodeURIComponent(w) + '" lang="zh">' + esc(w) + '</a><span class="py">' + esc(r[1]) + '</span><span class="en">' + esc(r[3]) + '</span><span class="no">No. ' + (IDX[w] + 1) + '</span>' +
-        '<span class="ops"><button data-mv="-1" data-i="' + i + '" title="上移">↑</button><button data-mv="1" data-i="' + i + '" title="下移">↓</button><button data-rm="' + i + '" title="移除">✕</button></span></li>';
+      return '<li><span class="n">' + (i + 1) + '</span><a class="hz" href="#/' + encodeURIComponent(w) + '" lang="zh">' + esc(w) + '</a><span class="py">' + esc(r[1]) + '</span><span class="en">' + esc(gloss(r)) + '</span><span class="no">No. ' + (IDX[w] + 1) + '</span>' +
+        '<span class="ops"><button data-mv="-1" data-i="' + i + '" title="' + L('上移') + '">↑</button><button data-mv="1" data-i="' + i + '" title="' + L('下移') + '">↓</button><button data-rm="' + i + '" title="' + L('移除') + '">✕</button></span></li>';
     }).join('');
   }
 
   studio.addEventListener('click', function (e) {
     var t = e.target, el;
     if (t === studio) return closeStudio();
-    if ((el = t.closest('[data-tab]'))) { if (el.dataset.tab !== 'cart' && !cart.length) { toast('词汇篮是空的，先加几个词吧。'); return showTab('cart'); } return showTab(el.dataset.tab); }
+    if ((el = t.closest('[data-tab]'))) { if (el.dataset.tab !== 'cart' && !cart.length) { toast(L('词汇篮是空的，先加几个词吧。')); return showTab('cart'); } return showTab(el.dataset.tab); }
     if ((el = t.closest('[data-say]'))) return speak(el.dataset.say, parseFloat(el.dataset.rate) || 0);
     if ((el = t.closest('[data-mv]'))) { var i = +el.dataset.i, j = i + +el.dataset.mv; if (j < 0 || j >= cart.length) return; var x = cart[i]; cart[i] = cart[j]; cart[j] = x; return saveCart(); }
     if ((el = t.closest('[data-rm]'))) { cart.splice(+el.dataset.rm, 1); return saveCart(); }
@@ -181,12 +186,15 @@
     switch (el.dataset.act) {
       case 'close': return closeStudio();
       case 'cart-add': return cartAddFromInput();
-      case 'cart-cur': if (current) { var n = addWords([current]); toast(n ? '已加入：' + current : current + ' 已经在词汇篮里了'); } return;
+      case 'cart-cur': if (current) { var n = addWords([current]); toast(n ? L('已加入：{w}', { w: current }) : L('{w} 已经在词汇篮里了', { w: current })); } return;
       case 'cart-shuffle': cart = shuffle(cart); return saveCart();
-      case 'cart-clear': if (cart.length && confirm('清空词汇篮里的 ' + cart.length + ' 个词？')) { cart = []; saveCart(); } return;
+      case 'cart-clear': if (cart.length && confirm(L('清空词汇篮里的 {n} 个词？', { n: cart.length }))) { cart = []; saveCart(); } return;
       case 'ai-open': return openAi();
       case 'chat': return openChat();
-      case 'ai-test': return testAi();
+      case 'ai-test': return checkKey();
+      case 'ai-redo': return ensureAi(el.dataset.k, true);
+      case 'ai-clear': $('aiKey').value = ''; setKey('', false); $('aiRemember').checked = false; showDetect('', ''); return toast(L('已删除这台电脑上的 key'));
+      case 'ai-eye': var ki = $('aiKey'); ki.type = ki.type === 'password' ? 'text' : 'password'; return;
       case 'present': return present(0);
       case 'pptx': return exportPptx(el);
       case 'games': return window.open(gameUrl('', true), '_blank');
@@ -200,7 +208,7 @@
   function cartAddFromInput() {
     var inp = $('cartIn'), p = parseInput(inp.value);
     var n = addWords(p.words);
-    toast((n ? '加入了 ' + n + ' 个词。' : '没有新词加入。') + (p.bad.length ? ' 找不到：' + p.bad.join('、') : ''));
+    toast((n ? L('加入了 {n} 个词。', { n: n }) : L('没有新词加入。')) + (p.bad.length ? L(' 找不到：{w}', { w: p.bad.join('、') }) : ''));
     if (!p.bad.length) inp.value = '';
   }
   $('cartIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') cartAddFromInput(); });
@@ -482,6 +490,23 @@
   function T(x, y, w, h, runs, o) { return Object.assign({ t: 'text', x: x, y: y, w: w, h: h, runs: typeof runs === 'string' ? [{ text: runs }] : runs }, o); }
   var FONT = { kai: ["'Noto Serif','Cambria',var(--kai)", 'KaiTi'], zh: ["'Noto Serif','Cambria','SimSun','Songti SC','STSong',serif", 'SimSun'], py: ['var(--pinyin)', 'Cambria'], pyb: ["'Segoe UI Black','Arial Black','Segoe UI',var(--sans)", 'Segoe UI Black'], emo: ["'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif", 'Segoe UI Emoji'] };
   function textW(s, pt, ls) { var w = 0; for (var i = 0; i < s.length; i++) w += /[　-鿿＀-￯]/.test(s[i]) ? 1 : 0.58; return w * pt / 72 + (ls || 0) * s.length / 72; }
+  /* 意思块：中文解释 + 英文，自动缩小字号、按行数分配高度，保证放得下 */
+  function nLines(s, pt, w, en) { if (!s) return 0; return Math.max(1, Math.ceil(textW(s, pt) / (w * (en ? 0.84 : 0.95)))); }
+  function meanFit(I, w, zMax, eMax, hMax) {
+    var f, zs, es, zl, el, need;
+    for (f = 1; f >= 0.5; f -= 0.05) {
+      zs = zMax * f; es = eMax * f; zl = I.zh ? nLines(I.zh, zs, w) : 0; el = nLines(I.en, es, w, true);
+      need = (zl * zs + el * es) * 1.22 / 72 + (I.zh ? 0.06 : 0);
+      if (need <= hMax) break;
+    }
+    return { zs: +zs.toFixed(1), es: +es.toFixed(1), zh: zl * zs * 1.22 / 72 + 0.03, eh: el * es * 1.22 / 72 + 0.03, need: need };
+  }
+  function meanBlock(e, I, x, y, w, h, zo, eo, align) {
+    var m = meanFit(I, w, zo.size, eo.size, h), top = y + Math.max(0, (h - m.need) / 2) * (align === 'top' ? 0 : 1);
+    if (I.zh) { e.push(T(x, top, w, m.zh, I.zh, Object.assign({}, zo, { size: m.zs, valign: 'middle' }))); top += m.zh + 0.03; }
+    e.push(T(x, top, w, m.eh, I.en, Object.assign({}, eo, { size: m.es, valign: 'middle' })));
+    return m;
+  }
   function caps(x, y, w, h, text, th, o) { return T(x, y, w, h, text, Object.assign({ size: th.kid ? 10 : 8, bold: true, color: th.kid ? th.at : th.ink2, font: 'py', ls: 1.6, valign: 'middle' }, o)); }
   /* 小学风格的版心比默认（0.5–9.5 × 0.55–5.2 英寸）小：共用页面整体等比缩进版心，避免压到黑板框、粉笔槽和装饰 */
   var AREA = { board: [0.62, 0.46, 9.38, 4.86], pop: [0.6, 0.5, 9.4, 5.05], bubble: [0.58, 0.46, 9.42, 5.1] };
@@ -645,8 +670,7 @@
       e.push(say(8.98, y + 0.04, 0.46, I.w, th.ink));
       e.push(R(5.25, y + 0.66, 4.25, 0.016, { fill: th.ink }));
       pill(e, 5.25, y + 0.8, I.pos, { fill: th.ink, color: th.paper, size: 9.5, h: 0.3, font: 'py' });
-      if (I.zh) e.push(T(5.25, y + 1.18, 4.25, 0.42, I.zh, { size: I.zh.length > 24 ? 12.5 : 15, color: th.ink, valign: 'middle' }));
-      e.push(T(5.25, y + (I.zh ? 1.58 : 1.22), 4.25, 0.42, I.en, { size: 11.5, color: th.ink2, italic: true, font: 'py', valign: 'middle' }));
+      meanBlock(e, I, 5.25, y + 1.18, 4.25, Math.max(0.8, 5.3 - y - 1.18), { size: 15, color: th.ink }, { size: 11.5, color: th.ink2, italic: true, font: 'py' }, 'top');
       return { kind: 'word', els: e, notes: wordNotes(I) };
     },
     use: function (I, th) {
@@ -735,8 +759,7 @@
       e.push(caps(4.15, 2.66, 3, 0.24, '笔顺  STROKE ORDER', th, { color: th.a2 }));
       strokeRow(e, th, I, 4.15, 2.94, 5.15, 1.22, { line: th.ink, drop: th.ink, r: 0.04 });
       e.push(R(4.15, 4.3, 5.15, 0.8, { line: th.a2, lw: 1.2, dash: true, r: 0.06 }));
-      if (I.zh) e.push(T(4.32, 4.33, 4.85, 0.38, I.zh, { size: I.zh.length > 26 ? 11.5 : 13, color: th.ink, valign: 'middle' }));
-      e.push(T(4.32, I.zh ? 4.7 : 4.5, 4.85, 0.34, I.en, { size: 10.5, color: th.ink2, italic: true, font: 'py', valign: 'middle' }));
+      meanBlock(e, I, 4.32, 4.33, 4.85, 0.74, { size: 13, color: th.ink }, { size: 10.5, color: th.ink2, italic: true, font: 'py' });
       return { kind: 'word', els: e, notes: wordNotes(I) };
     },
     use: function (I, th) {
@@ -820,8 +843,7 @@
       capBlock(e, I, th, 2.55, 4.68, 2.65, { size: 9.5, pySize: 7.5, h: 0.22, noCredit: true });
       e.push(R(5.4, 3.05, 4.0, 2.1, { fill: th.paper, r: 0.22 }));
       e.push(caps(5.58, 3.12, 3, 0.24, 'MEANING  意思', th));
-      if (I.zh) e.push(T(5.58, 3.36, 3.7, 0.4, I.zh, { size: I.zh.length > 22 ? 12 : 14, color: th.ink, valign: 'middle' }));
-      e.push(T(5.58, I.zh ? 3.74 : 3.4, 3.7, 0.34, I.en, { size: 10.5, color: th.ink2, italic: true, font: 'py', valign: 'middle' }));
+      meanBlock(e, I, 5.58, 3.36, 3.7, I.ex[0] ? 0.78 : 1.7, { size: 14, color: th.ink }, { size: 10.5, color: th.ink2, italic: true, font: 'py' }, 'top');
       if (I.ex[0]) {
         e.push(R(5.55, 4.22, 3.7, 0.78, { fill: th.card, r: 0.2 }));
         e.push(T(5.72, 4.26, 3.0, 0.4, tokensRuns(I.ex[0].zh, I.w, 12.5, th), { valign: 'middle' }));
@@ -1025,10 +1047,9 @@
       var s = charTiles(e, th, chars, cx, 1.02, chars.length === 1 ? 1.6 : 1.4, { w: 4.0, stroke: true, shadow: true }), y = 1.02 + s + 0.16, pz = I.py.length > 10 ? 28 : 36;
       e.push(T(0.75, y, 4.2, 0.62, I.py, { size: pz, bold: true, color: th.at, font: 'py', align: 'center', valign: 'middle' }));
       e.push(say(Math.min(4.6, cx + textW(I.py, pz) * 0.55 + 0.12), y + 0.08, 0.46, I.w, th.accent));
-      var mh = I.zh ? 1.02 : 0.6;
-      e.push(R(0.85, y + 0.72, 4.0, mh, { fill: '#ffffff', line: LINE, lw: 1.3, r: 0.2 }));
-      if (I.zh) e.push(T(0.95, y + 0.76, 3.8, 0.52, I.zh, { size: I.zh.length > 18 ? 15 : 19, color: LINE, bold: true, align: 'center', valign: 'middle' }));
-      e.push(T(0.95, y + (I.zh ? 1.26 : 0.8), 3.8, 0.42, I.en, { size: 13, color: '#4a4a4a', italic: true, font: 'py', align: 'center', valign: 'middle' }));
+      var y0 = y + 0.72, mf = meanFit(I, 3.8, 19, 13, Math.min(1.9, 5.42 - y0 - 0.14)), mh = Math.max(I.zh ? 1.02 : 0.6, mf.need + 0.16);
+      e.push(R(0.85, y0, 4.0, mh, { fill: '#ffffff', line: LINE, lw: 1.3, r: 0.2 }));
+      meanBlock(e, I, 0.95, y0 + 0.06, 3.8, mh - 0.12, { size: 19, color: LINE, bold: true, align: 'center' }, { size: 13, color: '#4a4a4a', italic: true, font: 'py', align: 'center' });
       e.push(R(5.4, 0.66, 3.75, 2.85, { fill: '#ffffff', line: LINE, lw: 1.6, r: 0.18, shadow: true }));
       photo(e, I, 5.52, 0.78, 3.51, 2.61, th);
       if (I.img) {
@@ -1094,10 +1115,9 @@
       var py = y + s + 0.1, pz = I.py.length > 10 ? 28 : 36;
       e.push(T(0.75, py, 4.2, 0.62, I.py, { size: pz, bold: true, color: dark, font: 'py', align: 'center', valign: 'middle' }));
       e.push(say(Math.min(4.6, 2.85 + textW(I.py, pz) * 0.55 + 0.12), py + 0.08, 0.46, I.w, dark));
-      var mh = I.zh ? 1.02 : 0.6;
-      e.push(R(0.95, py + 0.7, 3.8, mh, { fill: '#ffffff', line: th.accent, lw: 2, r: 0.24 }));
-      if (I.zh) e.push(T(1.05, py + 0.74, 3.6, 0.52, I.zh, { size: I.zh.length > 18 ? 15 : 19, color: LINE, bold: true, align: 'center', valign: 'middle' }));
-      e.push(T(1.05, py + (I.zh ? 1.24 : 0.78), 3.6, 0.42, I.en, { size: 13, color: '#4a4a4a', italic: true, font: 'py', align: 'center', valign: 'middle' }));
+      var y0 = py + 0.7, mf = meanFit(I, 3.6, 19, 13, Math.min(1.9, 5.42 - y0 - 0.14)), mh = Math.max(I.zh ? 1.02 : 0.6, mf.need + 0.16);
+      e.push(R(0.95, y0, 3.8, mh, { fill: '#ffffff', line: th.accent, lw: 2, r: 0.24 }));
+      meanBlock(e, I, 1.05, y0 + 0.06, 3.6, mh - 0.12, { size: 19, color: LINE, bold: true, align: 'center' }, { size: 13, color: '#4a4a4a', italic: true, font: 'py', align: 'center' });
       e.push(R(5.3, 0.62, 4.0, 3.06, { fill: th.hot, r: 0.28, shadow: true }));
       photo(e, I, 5.45, 0.77, 3.7, 2.76, th);
       if (I.img) {
@@ -1219,10 +1239,9 @@
       var py = y + s + 0.14, pz = I.py.length > 10 ? 28 : 36;
       e.push(T(0.8, py, 4.1, 0.62, I.py, { size: pz, bold: true, color: dk, font: 'py', align: 'center', valign: 'middle' }));
       e.push(say(Math.min(4.55, 2.85 + textW(I.py, pz) * 0.55 + 0.12), py + 0.08, 0.46, I.w, th.accent));
-      var mh = I.zh ? 1.02 : 0.6;
-      e.push(R(0.95, py + 0.7, 3.8, mh, { fill: th.pinkSoft, r: 0.28 }));
-      if (I.zh) e.push(T(1.05, py + 0.74, 3.6, 0.52, I.zh, { size: I.zh.length > 18 ? 15 : 19, color: th.ink, bold: true, align: 'center', valign: 'middle' }));
-      e.push(T(1.05, py + (I.zh ? 1.24 : 0.78), 3.6, 0.42, I.en, { size: 13, color: th.ink2, italic: true, font: 'py', align: 'center', valign: 'middle' }));
+      var y0 = py + 0.7, mf = meanFit(I, 3.6, 19, 13, Math.min(1.9, 5.42 - y0 - 0.14)), mh = Math.max(I.zh ? 1.02 : 0.6, mf.need + 0.16);
+      e.push(R(0.95, y0, 3.8, mh, { fill: th.pinkSoft, r: 0.28 }));
+      meanBlock(e, I, 1.05, y0 + 0.06, 3.6, mh - 0.12, { size: 19, color: th.ink, bold: true, align: 'center' }, { size: 13, color: th.ink2, italic: true, font: 'py', align: 'center' });
       e.push(R(5.3, 0.62, 4.0, 3.06, { fill: '#ffffff', line: th.accent, lw: 3, r: 0.3, shadow: true }));
       photo(e, I, 5.45, 0.77, 3.7, 2.76, th);
       if (I.img) {
@@ -1284,8 +1303,7 @@
       els.push(T(0.75, 3.24, 4.65, 0.52, I.py, { size: 28, color: th.at, font: 'py', align: 'center', valign: 'middle' }));
       els.push(say(4.85, 3.27, 0.46, I.w, th.accent));
       els.push(R(0.85, 3.84, 4.45, 0.02, { fill: th.outline }));
-      if (I.zh) els.push(T(0.8, 3.92, 4.55, 0.55, I.zh, { size: I.zh.length > 22 ? 13 : 15, color: th.ink, valign: 'top' }));
-      els.push(T(0.8, I.zh ? 4.47 : 3.95, 4.55, 0.6, I.en, { size: 12.5, color: th.ink2, font: 'py', italic: true, valign: 'top' }));
+      meanBlock(els, I, 0.8, 3.92, 4.55, 1.2, { size: 15, color: th.ink }, { size: 12.5, color: th.ink2, font: 'py', italic: true }, 'top');
       card(els, th, 5.9, 1.25, 3.6, 3.9, { hang: true });
       imgBox(els, I, 6.07, 1.42, 3.26, 2.445, th, { frameFill: th.frame, frameLine: th.frame, r: 0.06 });
       capBlock(els, I, th, 6.07, 3.95, 3.26, { size: 13 });
@@ -1413,21 +1431,79 @@
     revealHint(els, th);
     return { kind: 'review', els: els, notes: '请学生读出每个词（先不看拼音），再说一个用这个词的句子。' };
   }
-  function dialogSlide(dl, th) {
-    var els = [], lines = (dl.lines || []).slice(0, 6);
-    var tx = tagEl(els, th, '情境对话 · Dialogue');
-    if (dl.title) els.push(T(tx + 0.2, 0.55, 5, 0.48, dl.title, { size: 18, color: th.ink, valign: 'middle', bold: true }));
-    var h = 0.56, gap = 0.08;
-    lines.forEach(function (l, k) {
-      var A = k % 2 === 0, y = 1.3 + k * (h + gap), x = A ? 1.15 : 2.75, w = 6.1;
-      els.push(R(A ? 0.55 : 9.0, y + 0.06, 0.44, 0.44, { fill: A ? th.accent : th.a2, ellipse: true }));
-      els.push(T(A ? 0.55 : 9.0, y + 0.06, 0.44, 0.44, l.who || (A ? 'A' : 'B'), { size: 14, bold: true, color: A ? th.onA : onColor(th.a2), align: 'center', valign: 'middle', font: 'py' }));
-      els.push(R(x, y, w, h, { fill: th.kid ? (A ? '#ffffff' : (th.key === 'bubble' ? th.pinkSoft : th.soft)) : A ? th.card : th.soft, line: th.kid ? (th.key === 'board' ? LINE : th.accent) : th.outline, lw: th.kid ? 1.4 : 1, r: th.kid ? h / 2 : 0.16 }));
-      els.push(T(x + 0.18, y + 0.03, w - 0.75, 0.3, l.zh || '', { size: Z(th, 16, 18), color: th.ink, valign: 'middle' }));
-      els.push(T(x + 0.18, y + 0.31, w - 0.75, 0.22, l.py || '', { size: Z(th, 10, 11.5), color: th.ink2, font: 'py', valign: 'middle' }));
-      els.push(say(x + w - 0.48, y + 0.09, 0.38, l.zh || '', A ? th.accent : th.a2));
+  /* 情境对话页：气泡宽度按内容算，汉字 + 拼音都放在气泡里；超过 5 句分成两页 */
+  function dialogSlides(dl, th) {
+    var lines = (dl.lines || []).filter(function (l) { return l && l.zh; }).slice(0, 10), first = (lines[0] || {}).who;
+    if (!lines.length) return [];
+    /* 每页最多 4 句，句数平均分 */
+    var np = Math.ceil(lines.length / 4), per = Math.ceil(lines.length / np), pages = [];
+    for (var pi0 = 0; pi0 < lines.length; pi0 += per) pages.push(lines.slice(pi0, pi0 + per));
+    var zs = Z(th, 21, 23), ps = Z(th, 12, 13), bh = 0.88, av = 0.68, sb = 0.46;
+    return pages.map(function (pg, pi) {
+      var els = [], tx = tagEl(els, th, '情境对话 · Dialogue'), off = pi ? pages[0].length : 0;
+      var head = (dl.title || '') + (pages.length > 1 ? '  ' + (pi + 1) + '/' + pages.length : '');
+      if (head) els.push(T(tx + 0.22, dl.scene ? 0.46 : 0.58, 9.45 - tx - 0.22, 0.36, head, { size: 17, color: th.ink, valign: 'middle', bold: true }));
+      if (dl.scene) els.push(T(tx + 0.22, 0.84, 9.45 - tx - 0.22, 0.26, '场景：' + dl.scene, { size: Z(th, 10.5, 11.5), color: th.ink2, valign: 'middle' }));
+      var top = 1.3, step = Math.min(1.0, (5.28 - top) / Math.max(pg.length, 3));
+      pg.forEach(function (l, k) {
+        var A = first ? l.who === first : (k + off) % 2 === 0, y = top + k * step + (step - bh) / 2;
+        var tw = Math.max(textW(l.zh, zs), textW(l.py || '', ps) * 1.08), w = Math.max(2.6, Math.min(7.0, tw + 0.32 + sb + 0.3));
+        var x = A ? 1.45 : 8.55 - w, ax = A ? 0.55 : 8.77, col = A ? th.accent : th.a2;
+        var who = String(l.who || (A ? 'A' : 'B')).slice(0, 2);
+        els.push(R(ax, y + (bh - av) / 2, av, av, { fill: col, ellipse: true }));
+        els.push(T(ax, y + (bh - av) / 2, av, av, who, { size: who.length > 1 ? 12 : 17, bold: true, color: A ? th.onA : onColor(th.a2), align: 'center', valign: 'middle' }));
+        els.push(R(x, y, w, bh, { fill: th.kid ? (A ? '#ffffff' : (th.key === 'bubble' ? th.pinkSoft : th.soft)) : A ? th.card : th.soft, line: th.kid ? (th.key === 'board' ? LINE : col) : th.outline, lw: th.kid ? 1.5 : 1, r: th.kid ? 0.32 : 0.14 }));
+        els.push(T(x + 0.26, y + 0.08, w - sb - 0.5, 0.46, l.zh, { size: zs, color: th.ink, valign: 'middle' }));
+        if (l.py) els.push(T(x + 0.26, y + 0.54, w - sb - 0.5, 0.26, l.py, { size: ps, color: th.ink2, font: 'py', valign: 'middle' }));
+        els.push(say(x + w - sb - 0.16, y + (bh - sb) / 2, sb, l.zh, col));
+      });
+      return { kind: 'dialog', els: els, notes: (pi ? '' : (dl.scene ? '场景：' + dl.scene + '\n' : '')) + pg.map(function (l) { return (l.who || '') + '：' + l.zh + '  ' + (l.py || ''); }).join('\n') };
     });
-    return { kind: 'dialog', els: els, notes: lines.map(function (l) { return (l.who || '') + '：' + l.zh + '  ' + (l.en || ''); }).join('\n') };
+  }
+  /* 阅读短文页：短文（生词高亮，点击出拼音）+ 理解题（点击出答案） */
+  function hlRuns(text, words, size, th) {
+    var ws = words.slice().sort(function (a, b) { return b.length - a.length; }), out = [], i = 0, plain = '';
+    while (i < text.length) {
+      var hit = null; for (var k = 0; k < ws.length; k++) if (ws[k] && text.substr(i, ws[k].length) === ws[k]) { hit = ws[k]; break; }
+      if (hit) { if (plain) out.push({ text: plain, size: size, color: th.ink }); plain = ''; out.push({ text: hit, size: size, color: th.at, bold: true, u: true }); i += hit.length; }
+      else plain += text[i++];
+    }
+    if (plain) out.push({ text: plain, size: size, color: th.ink });
+    return out;
+  }
+  function readingSlides(rd, th) {
+    var psg = String(rd.passage || '').replace(/\s+/g, ''), out = [];
+    var e = [], tx = tagEl(e, th, '阅读短文 · Reading');
+    if (rd.title) e.push(T(tx + 0.2, 0.55, 5, 0.48, rd.title, { size: 18, color: th.ink, valign: 'middle', bold: true }));
+    card(e, th, 0.5, 1.2, 9, 3.95, {});
+    var sz = Z(th, 28, 32); while (sz > 14 && nLines(psg, sz, 8.1) * sz * 1.75 / 72 > 2.4) sz -= 1;
+    e.push(T(0.85, 1.35, 8.1, 2.5, hlRuns(psg, cart, sz, th), { valign: 'middle', lh: 1.7 }));
+    var pz = 12; while (pz > 8 && nLines(rd.py || '', pz, 8.1, true) * pz * 1.3 / 72 > 1.0) pz -= 0.5;
+    if (rd.py) e.push(T(0.85, 3.9, 8.1, 1.1, rd.py, { size: pz, color: th.ink2, font: 'py', valign: 'top', hide: true, lh: 1.3 }));
+    e.push(say(9.0, 1.35, 0.4, psg, th.accent));
+    e.push(Object.assign(caps(5.2, 5.24, 4.3, 0.24, '点击显示拼音  ·  CLICK FOR PINYIN  ▶', th, { align: 'right', size: 7 }), { onlyQ: true }));
+    out.push({ kind: 'game', els: e, notes: '阅读短文：先让学生默读，再点读。\n' + psg + '\n' + (rd.py || '') + '\n' + (rd.en || '') });
+    var qs = (rd.qs || []).filter(function (q) { return q && q.q && q.options && q.options.length; }).slice(0, 3);
+    if (!qs.length) return out;
+    var f = [], fx = tagEl(f, th, '阅读理解 · Questions');
+    card(f, th, 0.5, 1.2, 9, 3.95, {});
+    var rh = 3.6 / qs.length;
+    qs.forEach(function (q, k) {
+      var y = 1.38 + k * rh;
+      f.push(R(0.75, y + 0.06, 0.34, 0.34, { fill: th.accent, ellipse: true }));
+      f.push(T(0.75, y + 0.06, 0.34, 0.34, String(k + 1), { size: 11, bold: true, color: th.onA, align: 'center', valign: 'middle', font: 'py' }));
+      f.push(T(1.25, y, 8.0, 0.46, q.q, { size: Z(th, 16, 19), color: th.ink, valign: 'middle', bold: th.kid }));
+      var x = 1.25, ans = String(q.answer);
+      q.options.slice(0, 4).forEach(function (o, j) {
+        var lab = 'ABCD'[j] + '. ' + o, ok = String(o) === ans;
+        var nx = pill(f, x, y + 0.52, lab, { fill: th.kid ? '#ffffff' : th.soft, line: th.kid ? (th.key === 'board' ? LINE : th.accent) : null, lw: 1.2, color: th.ink, size: Z(th, 13, 15), h: Z(th, 0.36, 0.42) });
+        if (ok) f.push(Object.assign(R(x - 0.05, y + 0.47, nx - x + 0.1, Z(th, 0.46, 0.52), { line: th.at, lw: 3, r: 0.24 }), { hide: true }));
+        x = nx + 0.2;
+      });
+    });
+    revealHint(f, th);
+    out.push({ kind: 'game', els: f, notes: qs.map(function (q, k) { return (k + 1) + '. ' + q.q + '  答案：' + q.answer; }).join('\n') });
+    return out;
   }
   /* 近义词辨析页：用法对比 + 例句（可朗读）+ 易错句（点击出正确说法） */
   function synGroupsFor(words) {
@@ -1508,8 +1584,8 @@
     revealHint(e, th);
     return { kind: 'flash', els: e, notes: '闪卡：先让学生看图说出词语，再点击出答案。\n' + I.w + '  ' + I.py + '  ' + I.en };
   }
-  function buildSlides(th, dlg) {
-    var S = [], P = deck.parts, L = LAY[th.key] || LAY.ink;
+  function buildSlides(th, ai) {
+    ai = ai || {}; var S = [], P = deck.parts, L = LAY[th.key] || LAY.ink, dlg = ai.dialog;
     if (P.cover) S.push(L.cover(th));
     if (P.warm) { var wm = warmSlide(th); if (wm) S.push(fitArea(wm, th)); }
     cart.forEach(function (w, i) {
@@ -1519,7 +1595,8 @@
     });
     if (P.flash) cart.forEach(function (w, k) { S.push(fitArea(flashSlide(info(w), k, cart.length, th), th)); });
     if (P.syn) synGroupsFor(cart).slice(0, 10).forEach(function (g) { S.push(fitArea(synSlide(g, th), th)); });
-    if (P.dialog && dlg) S.push(fitArea(dialogSlide(dlg, th), th));
+    if (P.dialog && dlg) dialogSlides(dlg, th).forEach(function (sl) { S.push(fitArea(sl, th)); });
+    if (P.reading && ai.reading) readingSlides(ai.reading, th).forEach(function (sl) { S.push(fitArea(sl, th)); });
     var add = function (list, n, fn) { var c = chunks(list, n); c.forEach(function (ws, k) { var g = fn(ws, th, k + 1, c.length); if (g) S.push(fitArea(g, th)); }); };
     if (P.gPic) add(cart.filter(function (w) { return WORDS[w] && WORDS[w].img; }), 6, picGame);
     if (P.gCloze) add(cart.filter(function (w) { return exFor(w); }), 5, clozeGame);
@@ -1542,7 +1619,7 @@
       if (e.t === 'rect') return '<div class="se" style="' + pos + 'background:' + (e.fill || 'transparent') + ';' + (e.line ? 'border:' + cq(e.lw || 1) + ' ' + (e.dash ? 'dashed' : 'solid') + ' ' + e.line + ';' : '') + (e.shadow ? 'box-shadow:0 .5cqw 1.4cqw -.5cqw rgba(60,40,20,.35);' : '') + 'border-radius:' + (e.ellipse ? '50%' : ((e.r || 0) * 10).toFixed(3) + 'cqw') + '"></div>';
       if (e.t === 'text') {
         var inner = e.runs.map(function (r) {
-          var st = (r.size ? 'font-size:' + cq(r.size) + ';' : '') + (r.color ? 'color:' + r.color + ';' : '') + (r.bold ? 'font-weight:700;' : '') + (r.font ? 'font-family:' + FONT[r.font][0] + ';' : '');
+          var st = (r.size ? 'font-size:' + cq(r.size) + ';' : '') + (r.color ? 'color:' + r.color + ';' : '') + (r.bold ? 'font-weight:700;' : '') + (r.font ? 'font-family:' + FONT[r.font][0] + ';' : '') + (r.u ? 'text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:.07em;' : '');
           return '<span style="' + st + '">' + esc(r.text) + '</span>' + (r.br ? '<br>' + (e.gap ? '<span class="gap" style="height:' + cq(e.gap) + '"></span>' : '') : '');
         }).join('');
         var just = { top: 'flex-start', bottom: 'flex-end' }[e.valign] || 'center';
@@ -1563,22 +1640,23 @@
     var sample = cart[0] || current || LIST[0][0], saved = cart; if (!cart.length) cart = [sample];
     $('tpls').innerHTML = Object.keys(STYLES).map(function (k) {
       var t = themeNow(k, k === deck.tpl ? deck.accent : '');
-      return '<button class="tpl' + (k === deck.tpl ? ' on' : '') + '" data-tpl="' + k + '">' + slideHTML((LAY[k] || LAY.ink).word(info(sample), 0, t), t, 'mini') + '<b>' + STYLES[k].name + '</b><small>' + STYLES[k].sub + '</small></button>';
+      return '<button class="tpl' + (k === deck.tpl ? ' on' : '') + '" data-tpl="' + k + '">' + slideHTML((LAY[k] || LAY.ink).word(info(sample), 0, t), t, 'mini') + '<b>' + L(STYLES[k].name) + '</b><small>' + L(STYLES[k].sub) + '</small></button>';
     }).join('');
     cart = saved;
     $('swatches').innerHTML = SWATCHES.map(function (c) { return '<button class="sw-c' + (c === th.accent ? ' on' : '') + '" data-color="' + c + '" style="background:' + c + '" title="' + c + '"></button>'; }).join('') +
-      '<label class="sw-pick" title="自选颜色"><input type="color" id="deckColor" value="' + th.accent + '"></label><button class="btn ghost sm" data-color="">默认</button>' +
-      '<div class="palette">' + ['bg', 'tile', 'card', 'frame', 'accent', 'a2', 'ink'].map(function (k) { return '<i style="background:' + th[k] + '"></i>'; }).join('') + '<span>背景、卡片、图片框都按主色自动配色</span></div>';
+      '<label class="sw-pick" title="' + L('自选颜色') + '"><input type="color" id="deckColor" value="' + th.accent + '"></label><button class="btn ghost sm" data-color="">' + L('默认') + '</button>' +
+      '<div class="palette">' + ['bg', 'tile', 'card', 'frame', 'accent', 'a2', 'ink'].map(function (k) { return '<i style="background:' + th[k] + '"></i>'; }).join('') + '<span>' + L('背景、卡片、图片框都按主色自动配色') + '</span></div>';
     $('deckTitle').value = deck.title;
-    var P = [['cover', '封面'], ['warm', '课堂导入（引入活动）'], ['word', '词卡（字、拼音、意思、图片）'], ['stroke', '词卡上的笔顺动画'], ['use', '搭配 · 例句'], ['syn', '近义词辨析（含易错句）'], ['dialog', '情境对话（AI 生成）'], ['flash', '闪卡（PPT 内：看图 → 点击出答案）'], ['gPic', '游戏：看图说词'], ['gCloze', '游戏：选词填空'], ['gTrans', '游戏：翻译挑战'], ['review', '游戏：读一读'], ['games', '游戏时间（链接到网页游戏：闯关寻宝、拔河、配对、打地鼠…）']];
-    $('deckParts').innerHTML = P.map(function (p) { return '<label><input type="checkbox" data-part="' + p[0] + '"' + (deck.parts[p[0]] ? ' checked' : '') + '> ' + p[1] + '</label>'; }).join('');
-    $('deckHint').innerHTML = '<span class="ver">版本 2026-12-05 · 朗读音频 ' + Object.keys(window.H1_AUDIO || {}).length + ' 条' + (location.protocol === 'file:' ? ' · 本地文件模式（PPT 无法放入音频）' : '') + '</span><b>网页放映</b>：笔顺实时演示，点 🔊 朗读。<br><b>PPTX</b>：笔顺是 GIF 动图（放映时会动）；词和例句旁的 🔊 已嵌入朗读音频（神经网络语音），放映时点击播放（AI 生成的对话没有音频）。' + (location.protocol === 'file:' ? '<br><b>注意</b>：直接打开本地文件时，PPT 里放不进图片和音频；请用网站（GitHub Pages）或本地服务器打开。' : '');
+    var P = [['cover', '封面'], ['warm', '课堂导入（引入活动）'], ['word', '词卡（字、拼音、意思、图片）'], ['stroke', '词卡上的笔顺动画'], ['use', '搭配 · 例句'], ['syn', '近义词辨析（含易错句）'], ['dialog', '情境对话（AI 生成）'], ['reading', '阅读短文 + 理解题（AI 生成）'], ['flash', '闪卡（PPT 内：看图 → 点击出答案）'], ['gPic', '游戏：看图说词'], ['gCloze', '游戏：选词填空'], ['gTrans', '游戏：翻译挑战'], ['review', '游戏：读一读'], ['games', '游戏时间（链接到网页游戏：闯关寻宝、拔河、配对、打地鼠…）']];
+    $('deckParts').innerHTML = P.map(function (p) { return '<label><input type="checkbox" data-part="' + p[0] + '"' + (deck.parts[p[0]] ? ' checked' : '') + '> ' + L(p[1]) + '</label>'; }).join('');
+    $('deckHint').innerHTML = '<span class="ver">' + L('版本 {v} · 朗读音频 {n} 条', { v: '2026-12-06', n: Object.keys(window.H1_AUDIO || {}).length }) + (location.protocol === 'file:' ? L(' · 本地文件模式（PPT 无法放入音频）') : '') + '</span>' + L('<b>网页放映</b>：笔顺实时演示，点 🔊 朗读。<br><b>PPTX</b>：笔顺是 GIF 动图（放映时会动）；词和例句旁的 🔊 已嵌入朗读音频（神经网络语音），放映时点击播放（AI 写的对话和短文：用硅基流动的 key 时也有语音）。') + (location.protocol === 'file:' ? L('<br><b>注意</b>：直接打开本地文件时，PPT 里放不进图片和音频；请用网站（GitHub Pages）或本地服务器打开。') : '');
     renderThumbs();
   }
   function renderThumbs() {
-    if (!cart.length) { $('thumbs').innerHTML = ''; $('deckCount').textContent = '词汇篮是空的'; return; }
-    var th = themeNow(), slides = buildSlides(th, deck.parts.dialog ? dlgCache.data : null);
-    $('deckCount').textContent = '共 ' + slides.length + ' 页' + (deck.parts.dialog && !dlgCache.data ? '（+ 情境对话：放映 / 导出时由 AI 生成）' : '');
+    if (!cart.length) { $('thumbs').innerHTML = ''; $('deckCount').textContent = L('词汇篮是空的'); return; }
+    var th = themeNow(), slides = buildSlides(th, aiNow());
+    $('deckCount').innerHTML = L('共 {n} 页', { n: slides.length }) + aiStatusHTML();
+    autoAi();
     $('thumbs').innerHTML = slides.map(function (s, i) { return '<button class="thumb" data-i="' + i + '">' + slideHTML(s, th, 'mini') + '<span>' + (i + 1) + '</span></button>'; }).join('');
   }
   studio.addEventListener('input', function (e) {
@@ -1591,7 +1669,7 @@
     var t = e.target;
     if (t.dataset.part) {
       deck.parts[t.dataset.part] = t.checked; saveDeck();
-      if (t.dataset.part === 'dialog' && t.checked && !aiKey()) { toast('情境对话需要 AI：请先在「AI 设置」里粘贴 API key。'); openAi(); }
+      if ((t.dataset.part === 'dialog' || t.dataset.part === 'reading') && t.checked && !aiKey()) { toast(L('这一项需要 AI：请先在「AI 设置」里粘贴 API key。')); openAi(); }
       renderThumbs();
     }
     if (t.dataset.extype) { exCfg.on[t.dataset.extype] = t.checked; saveEx(); }
@@ -1600,25 +1678,127 @@
     if (t.id === 'exAns') $('exOut').classList.toggle('show-ans', t.checked);
   });
 
-  /* --- AI 情境对话（可选） --- */
-  var dlgCache = { key: '', data: null };
-  async function ensureDialog(btn) {
-    if (!deck.parts.dialog) return null;
-    var key = cart.join('|') + '#' + deck.title + '#' + aiCfg.p;
-    if (dlgCache.key === key && dlgCache.data) return dlgCache.data;
-    if (!aiKey()) { toast('没有 API key，这次先不加情境对话。'); return null; }
-    var old = btn && btn.textContent; if (btn) { btn.disabled = true; btn.textContent = 'AI 正在写对话…'; }
-    try {
-      var res = await aiText({
-        user: 'Task: dialog\nTarget words: ' + cart.slice(0, 10).join('、') + '\nTopic hint: ' + (deck.title || '(none)') + '\nWrite ONE JSON line: {"type":"dialog","title":"<2-6 Chinese characters>","lines":[{"who":"A","zh":"...","py":"...","en":"..."}, ...]} with 4 to 6 lines alternating A and B. Each line max 12 characters. Use as many target words as is natural.',
-        maxTokens: 2000
-      });
-      var obj = parseLines(res.text).filter(function (o) { return o.lines; })[0];
-      if (!obj) throw new Error('AI 返回的格式不对，请再试一次。');
-      dlgCache = { key: key, data: obj };
-      return obj;
-    } catch (e) { toast('情境对话没有生成：' + aiError(e)); return null; }
+  /* --- AI 生成的页面：情境对话、阅读短文（勾选后自动生成，缩略图里马上能看到） --- */
+  var AI_PART = {
+    dialog: { label: '情境对话', tokens: 1400, ok: function (o) { return o.lines && o.lines.length >= 3; }, text: function (o) { return [o.title, o.scene].concat(o.lines.map(function (l) { return l.zh; })).join(''); },
+      user: function (ws) { return [
+        'Task: dialog',
+        'Target words: ' + ws.slice(0, 10).join('、'),
+        'Topic hint: ' + (deck.title || '(none — choose an everyday situation that fits the target words)'),
+        '',
+        'Write a short, NATURAL conversation that real Chinese speakers would actually have, using only HSK1 words.',
+        'Work in this order:',
+        '1. PLAN first. Look at the target words and pick ONE ordinary real-life situation where 3 to 5 of them would naturally come up together (e.g. ordering food, a phone call to make plans, meeting a friend\'s family, buying fruit, asking where someone is). Put it in "plan": {"situation": who / where / why, "goal": the ONE thing the two people want to get done (one goal only — never "X and Y"), "words": the 3–5 target words that belong to that goal}. The other target words are simply NOT used — 3 well-used words are better than 6 forced ones.',
+        '2. Write "scene" as one short Chinese sentence describing that situation.',
+        '3. Write the lines. The whole talk stays on that ONE situation and goal from the first line to the last. Each line must be a direct, sensible reply to the line before it, the way a real person would answer. No new topic may appear in the middle, and no small talk added just to use a leftover word. The last lines finish the goal (they decide, agree, buy, thank, say goodbye), so the talk feels complete.',
+        'Rules for natural talk:',
+        '- Only ask what a real person in that situation would really ask. Never add time words (明年, 去年, 星期一…), places or people just to use a word; never write a question nobody would ask, like 你明年还喜欢吃苹果吗？ or a line like 明年会好一些 dropped into an unrelated chat.',
+        '- Never jump to an unrelated question (e.g. talking about food and suddenly asking 小猫在哪儿？). If a target word does not fit the situation, leave it out.',
+        '- Use everyday spoken patterns: 你好 / 你…吗？/ …呢？/ …吧！/ 好！/ 太好了！/ 谢谢！/ 不客气 / 再见. Start naturally and end naturally (agree, thank, say goodbye).',
+        '- No textbook drill style (no "这是… 那是…" chains, no repeating one pattern, no two lines that say the same thing).',
+        '- Common words that are NOT HSK1 and must not appear: 饿, 快, 慢, 走, 走路, 一起, 因为, 所以, 但是, 就, 开心, 累, 周末, 等. Check every word against the list before writing.',
+        '- 6 to 8 lines, each 3 to 14 characters, two speakers taking turns (names like 小月, 小白, 妈妈, 爸爸, 老师, 同学, 服务员).',
+        '',
+        'Example of the style wanted (do not copy it):',
+        '{"type":"dialog","plan":{"situation":"星期六晚上，小白打电话给小月","goal":"约明天去看电影","words":["明天","电影","下午","点"]},"title":"星期天做什么","scene":"星期六晚上，小白给小月打电话。","lines":[{"who":"小白","zh":"小月，你明天有时间吗？","py":"Xiǎoyuè, nǐ míngtiān yǒu shíjiān ma?"},{"who":"小月","zh":"有。你想做什么？","py":"Yǒu. Nǐ xiǎng zuò shénme?"},{"who":"小白","zh":"我们去看电影吧！","py":"Wǒmen qù kàn diànyǐng ba!"},{"who":"小月","zh":"太好了！几点去？","py":"Tài hǎo le! Jǐ diǎn qù?"},{"who":"小白","zh":"下午两点，怎么样？","py":"Xiàwǔ liǎng diǎn, zěnmeyàng?"},{"who":"小月","zh":"好！明天见！","py":"Hǎo! Míngtiān jiàn!"}]}',
+        '',
+        'Output exactly ONE JSON line in that format, with "plan" first ("who" = the speaker\'s name, "py" = pinyin with tone marks). No other text.'
+      ].join('\n'); } },
+    reading: { label: '阅读短文', tokens: 1800, ok: function (o) { return o.passage; }, text: function (o) { return [o.title, o.passage].concat((o.qs || []).map(function (q) { return q.q + (q.options || []).join(''); })).join(''); },
+      user: function (ws) { return [
+        'Task: read',
+        'Target words: ' + ws.slice(0, 12).join('、'),
+        'Topic hint: ' + (deck.title || '(none — choose an everyday topic that fits the target words)'),
+        '',
+        'Write a tiny, NATURAL reading text for beginners, using only HSK1 words.',
+        'Work in this order:',
+        '1. PLAN first. Pick ONE small real-life story with ONE purpose, where 3 to 5 of the target words would naturally come up (e.g. going to buy a present for mum, a friend comes to dinner, looking for a lost cat). Put it in "plan": {"story": who / when / where, the purpose, and what happens, "words": the 3–5 target words you will use}. Target words that do not fit this story are simply NOT used — 3 well-used words are better than 6 forced ones.',
+        '2. Write the passage: ONE story or diary entry with a clear thread — a beginning (time / place / who), two or three things that happen in order, and an ending (a feeling or result). Write in the first person (我) or about 小月 / 小白.',
+        'Rules for natural text:',
+        '- Every sentence continues the same story and follows from the one before; each event leads to the next (I want X → I go to Y → I buy / see / do Z → result). No sentence about an unrelated thing (no sudden pet, weather or family fact that has nothing to do with the purpose), and the ending feeling must come from what happened.',
+        '- Use correct measure words (一只猫, 一本书, 一件衣服, 一个人).',
+        '- Only write what a real person would write. Never add a time word, place or person just to use a target word.',
+        '- Connect the sentences with time words (今天、上午、下午、晚上), 也, 和, 都, 很, 太…了 so it reads like a real text, not a list of facts. Do not repeat one sentence pattern again and again.',
+        '- Common words that are NOT HSK1 and must not appear: 饿, 快, 慢, 走, 走路, 一起, 因为, 所以, 但是, 就, 开心, 累, 周末, 等. Check every word against the list before writing.',
+        '- 5 to 7 sentences, about 60 to 90 characters in all.',
+        '- Then write exactly 3 comprehension questions (who / when / where / what) whose answers are in the text but not copied word for word; 3 short DIFFERENT options each, only one correct, the others mentioned in or plausible for the text. "answer" must be copied exactly from "options". Vary which position the correct option is in.',
+        '',
+        'Example of the style wanted (do not copy it):',
+        '{"type":"read","plan":{"story":"星期天我和妈妈去买衣服，下午朋友来我家看电影，晚上吃饺子","words":["星期天","商店","衣服","电影","饺子"]},"title":"我的星期天","passage":"今天是星期天，天气很好。上午，我和妈妈去商店买东西。妈妈买了一件衣服，很漂亮。下午，我的朋友小白来我家，我们看电影。晚上，我们在家吃饺子。今天我很高兴！","py":"Jīntiān shì xīngqītiān, tiānqì hěn hǎo. Shàngwǔ, wǒ hé māma qù shāngdiàn mǎi dōngxi. Māma mǎile yí jiàn yīfu, hěn piàoliang. Xiàwǔ, wǒ de péngyou Xiǎobái lái wǒ jiā, wǒmen kàn diànyǐng. Wǎnshang, wǒmen zài jiā chī jiǎozi. Jīntiān wǒ hěn gāoxìng!","qs":[{"q":"上午我和谁去商店？","options":["爸爸","妈妈","小白"],"answer":"妈妈"},{"q":"小白什么时候来我家？","options":["上午","晚上","下午"],"answer":"下午"},{"q":"晚上我们吃什么？","options":["饺子","米饭","面条儿"],"answer":"饺子"}]}',
+        '',
+        'Output exactly ONE JSON line in that format, with "plan" first. No other text.'
+      ].join('\n'); } }
+  };
+  var aiCache = { dialog: {}, reading: {} };
+  function aiCacheKey(kind) { return kind + '#' + cart.slice().sort().join('|') + '#' + aiCfg.p + '#' + aiModel(); }
+  function aiNow() { var o = {}; Object.keys(AI_PART).forEach(function (k) { var c = aiCache[k]; if (deck.parts[k] && c.key === aiCacheKey(k) && c.data) o[k] = c.data; }); return o; }
+  function aiStatusHTML() {
+    var h = '';
+    Object.keys(AI_PART).forEach(function (k) {
+      if (!deck.parts[k]) return;
+      var c = aiCache[k], cur = c.key === aiCacheKey(k), lab = L(AI_PART[k].label);
+      if (!aiKey()) h += '<span class="aist no">' + L('{x}：需要先在「AI 设置」里填 key', { x: lab }) + '</span>';
+      else if (c.busy) h += '<span class="aist wait" data-t0="' + c.t0 + '">⏳ ' + L('AI 正在写{x}…', { x: lab }) + ' <i>' + Math.round((Date.now() - c.t0) / 1000) + '</i> ' + L('秒') + (c.try > 1 ? L('（第 2 次）') : '') + '</span>';
+      else if (cur && c.data) h += '<span class="aist ok" title="' + L('用时 {n} 秒', { n: c.secs }) + '">✓ ' + lab + (c.data.bad && c.data.bad.length ? L('（超纲字：{c}）', { c: esc(c.data.bad.join(' ')) }) : '') + '<button class="lnk" data-act="ai-redo" data-k="' + k + '">' + L('换一篇') + '</button></span>';
+      else if (cur && c.err) h += '<span class="aist no" title="' + esc(c.raw || '') + '">' + L('{x}没有生成：', { x: lab }) + esc(c.err) + '<button class="lnk" data-act="ai-redo" data-k="' + k + '">' + L('再试一次') + '</button></span>';
+    });
+    return h;
+  }
+  function autoAi() { if (!aiKey()) return; Object.keys(AI_PART).forEach(function (k) { var c = aiCache[k]; if (deck.parts[k] && cart.length && !c.busy && c.key !== aiCacheKey(k)) ensureAi(k); }); }
+  async function ensureAi(kind, force) {
+    var c = aiCache[kind], key = aiCacheKey(kind), P = AI_PART[kind];
+    if (!deck.parts[kind] || !cart.length) return null;
+    if (!force && c.key === key && c.data) return c.data;
+    if (c.busy && c.key === key) return c.busy;
+    if (!aiKey()) return null;
+    aiCache[kind] = c = { key: key, data: null, err: '', t0: Date.now(), try: 1 };
+    c.busy = (async function () {
+      var best = null, fix = '';
+      for (c.try = 1; c.try <= 2 && !(best && !best.bad.length); c.try++) {
+        var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 70000);
+        try {
+          var res = await aiText({ user: P.user(shuffle(cart.slice())) + fix, maxTokens: P.tokens, temp: 0.6, signal: ctl.signal });
+          var obj = parseLines(res.text).filter(P.ok)[0];
+          if (!obj) { c.raw = String(res.text || '').slice(0, 300); throw new Error(L(res.text ? 'AI 返回的格式不对' : 'AI 没有返回内容')); }
+          if (obj.qs) balance(obj.qs);
+          obj.bad = badChars(P.text(obj));
+          if (!best || obj.bad.length < best.bad.length) best = obj;
+          /* 有超纲字：告诉 AI 是哪几个字，让它重写一次 */
+          if (obj.bad.length) fix = '\n\nIMPORTANT: a previous version used these characters that are NOT in the HSK1 list: ' + obj.bad.join(' ') + '. Rewrite without them, keeping it natural.';
+          c.data = best; c.err = '';
+        } catch (e) {
+          c.err = e && e.code === 'aborted' ? L('等了 70 秒还没写完（AI 服务太忙）') : e && (e.status != null || e.code) ? aiError(e) : (e && e.message) || L('未知错误');
+          if (e && (e.status === 401 || e.status === 402 || e.status === 403 || e.code === 'nokey')) break;
+        } finally { clearTimeout(tm); }
+      }
+      if (best) { c.data = best; prefetchTTS(aiTexts(kind, best)); }
+      c.secs = Math.round((Date.now() - c.t0) / 1000);
+      c.busy = null;
+      if (!studio.hidden && tab === 'deck' && aiCache[kind] === c) renderThumbs();
+      return c.data;
+    })();
+    aiTick();
+    if (!studio.hidden && tab === 'deck') $('deckCount').innerHTML = $('deckCount').innerHTML.replace(/<span class="aist[\s\S]*$/, '') + aiStatusHTML();
+    return c.busy;
+  }
+  /* 等待时每秒更新一下秒数，让老师知道还在写 */
+  function aiTick() {
+    clearInterval(aiTick.t);
+    aiTick.t = setInterval(function () {
+      var busy = Object.keys(aiCache).some(function (k) { return aiCache[k].busy; });
+      if (!busy) return clearInterval(aiTick.t);
+      studio.querySelectorAll('.aist.wait').forEach(function (el) { var i = el.querySelector('i'); if (i) i.textContent = Math.round((Date.now() - +el.dataset.t0) / 1000); });
+    }, 1000);
+  }
+  async function ensureAllAi(btn) {
+    var ks = Object.keys(AI_PART).filter(function (k) { return deck.parts[k]; });
+    if (!ks.length) return {};
+    if (!aiKey()) { toast(L('没有 API key，这次先不加 AI 生成的页面。')); return {}; }
+    var old = btn && btn.textContent; if (btn) { btn.disabled = true; btn.textContent = L('AI 正在写…'); }
+    try { await Promise.all(ks.map(function (k) { return ensureAi(k); })); }
     finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
+    ks.forEach(function (k) { if (aiCache[k].err) toast(L('{x}没有生成：', { x: L(AI_PART[k].label) }) + aiCache[k].err); });
+    return aiNow();
   }
 
   /* =====================================================================
@@ -1626,12 +1806,12 @@
      ===================================================================== */
   var showEl = null, showSlides = [], showI = 0, showTh = null, showWriters = [];
   async function present(start) {
-    if (!cart.length) return toast('词汇篮是空的。');
-    var dl = await ensureDialog(studio.querySelector('[data-act="present"]'));
-    showTh = themeNow(); showSlides = buildSlides(showTh, dl); if (dl) renderThumbs();
+    if (!cart.length) return toast(L('词汇篮是空的。'));
+    var ai = await ensureAllAi(studio.querySelector('[data-act="present"]'));
+    showTh = themeNow(); showSlides = buildSlides(showTh, ai); renderThumbs();
     showI = Math.max(0, Math.min(start || 0, showSlides.length - 1));
     showEl = document.createElement('div'); showEl.className = 'show';
-    showEl.innerHTML = '<div class="stage" id="stage"></div><div class="show-bar"><button data-nav="-1" title="上一页 ←">‹</button><span id="showN"></span><button data-nav="1" title="下一页 →">›</button><button data-nav="fs" title="全屏">⛶</button><button data-nav="x" title="退出 Esc">✕</button></div>';
+    showEl.innerHTML = '<div class="stage" id="stage"></div><div class="show-bar"><button data-nav="-1" title="' + L('上一页 ←') + '">‹</button><span id="showN"></span><button data-nav="1" title="' + L('下一页 →') + '">›</button><button data-nav="fs" title="' + L('全屏') + '">⛶</button><button data-nav="x" title="' + L('退出 Esc') + '">✕</button></div>';
     document.body.appendChild(showEl);
     showEl.addEventListener('click', function (e) {
       var b = e.target.closest('[data-say]'); if (b) return speak(b.dataset.say);
@@ -1775,13 +1955,14 @@
   /* 朗读按钮：PPT 里嵌入预先生成的 MP3（放映时点击图标播放） */
   var audioCache = {}, iconCache = {};
   function audioData(text) {
-    var id = (window.H1_AUDIO || {})[String(text).replace(/——/g, '。').replace(/\s+/g, '')];
-    if (!id) return Promise.resolve(null);
+    var t = String(text).replace(/——/g, '。').replace(/\s+/g, ''), id = (window.H1_AUDIO || {})[t];
+    /* 没有录音（AI 写的对话、短文）：用硅基流动合成的语音（WAV） */
+    if (!id) return window.H1cloudTTS(t).then(function (u) { var b = u && ttsBlob[t]; if (!b) return null; return b.arrayBuffer().then(function (ab) { return { data: b64(ab, b.type), extn: /wav/.test(b.type) ? 'wav' : 'mp3' }; }); }).catch(function () { return null; });
     return audioCache[id] || (audioCache[id] = fetch('audio/' + id + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) {
-      var u = new Uint8Array(b), bin = ''; for (var o = 0; o < u.length; o += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(o, o + 0x8000));
-      return 'audio/mpeg;base64,' + btoa(bin);
+      return { data: b64(b, 'audio/mpeg'), extn: 'mp3' };
     }).catch(function () { return null; }));
   }
+  function b64(ab, type) { var u = new Uint8Array(ab), bin = ''; for (var o = 0; o < u.length; o += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(o, o + 0x8000)); return type + ';base64,' + btoa(bin); }
   function sayIcon(color) {
     if (iconCache[color]) return iconCache[color];
     var S = 160, cv = canvas(S, S), g = cv.getContext('2d'), fg = onColor(color);
@@ -1796,19 +1977,19 @@
   var clearPng = null;
   function CLEAR_PNG() { return clearPng || (clearPng = canvas(4, 4).toDataURL('image/png')); }
   async function exportPptx(btn) {
-    if (!cart.length) return toast('词汇篮是空的。');
-    if (!window.PptxGenJS || !window.gifenc) return toast('PPT 组件没有加载成功，请刷新页面。');
+    if (!cart.length) return toast(L('词汇篮是空的。'));
+    if (!window.PptxGenJS || !window.gifenc) return toast(L('PPT 组件没有加载成功，请刷新页面。'));
     var label = btn.textContent;
     try {
-      var dl = await ensureDialog(btn);
+      var ai = await ensureAllAi(btn);
       btn.disabled = true;
-      var th = themeNow(), slides = buildSlides(th, dl);
+      var th = themeNow(), slides = buildSlides(th, ai);
       var pptx = new PptxGenJS();
       pptx.layout = 'LAYOUT_16x9'; pptx.title = deck.title || 'HSK1 生词'; pptx.author = 'HSK1 教学参考';
       pptx.defineSlideMaster({ title: 'BG', background: { data: background(th) } });
       var missingImg = 0, hasAudio = 0, noAudio = 0;
       for (var i = 0; i < slides.length; i++) {
-        btn.textContent = '正在生成 ' + (i + 1) + ' / ' + slides.length + '…'; await tick();
+        btn.textContent = L('正在生成 {i} / {n}…', { i: i + 1, n: slides.length }); await tick();
         var s = slides[i], hasAns = s.els.some(function (x) { return x.hide; });
         for (var pass = 0; pass < (hasAns ? 2 : 1); pass++) {
         var sl = pptx.addSlide({ masterName: 'BG' });
@@ -1825,7 +2006,7 @@
             /* PowerPoint 一个文字段只用一种字体：楷体 / 宋体里的拉丁字母（拼音、英文）会被拉宽，所以把拉丁部分拆成单独的 Cambria 段 */
             var pr = [];
             e.runs.forEach(function (r) {
-              var fk = r.font || e.font || 'zh', base = { fontSize: r.size || e.size || 14, color: hex(r.color || e.color || th.ink), bold: r.bold != null ? r.bold : !!e.bold, italic: !!e.italic, fontFace: FONT[fk][1] };
+              var fk = r.font || e.font || 'zh', base = { fontSize: r.size || e.size || 14, color: hex(r.color || e.color || th.ink), bold: r.bold != null ? r.bold : !!e.bold, italic: !!e.italic, fontFace: FONT[fk][1] }; if (r.u) base.underline = { style: 'sng' };
               var segs = fk === 'kai' || fk === 'zh' ? String(r.text).match(/[⺀-鿿　-〿＀-￯]+|[^⺀-鿿　-〿＀-￯]+/g) || [''] : [r.text];
               segs.forEach(function (t, j) { var cjk = /[⺀-鿿　-〿＀-￯]/.test(t); pr.push({ text: t, options: Object.assign({}, base, { fontFace: !cjk && /\S/.test(t) ? 'Cambria' : base.fontFace, breakLine: !!r.br && j === segs.length - 1 }) }); });
             });
@@ -1844,48 +2025,39 @@
             await tick();
           } else if (e.t === 'say') {
             var mp3 = await audioData(e.text), icon = sayIcon(e.fill || th.accent);
-            if (mp3) { sl.addMedia(Object.assign({}, box, { type: 'audio', data: mp3, extn: 'mp3', cover: icon })); hasAudio++; }
+            if (mp3) { sl.addMedia(Object.assign({}, box, { type: 'audio', data: mp3.data, extn: mp3.extn, cover: icon })); hasAudio++; }
             else { if ((window.H1_AUDIO || {})[String(e.text).replace(/\s+/g, '')]) noAudio++; sl.addImage(Object.assign({}, box, { data: icon })); }
           }
         }
         if (s.notes) sl.addNotes((hasAns ? (pass ? '【答案】\n' : '【题目】下一页是答案。\n') : '') + s.notes);
         }
       }
-      btn.textContent = '正在打包…'; await tick();
+      btn.textContent = L('正在打包…'); await tick();
       var name = ('HSK1-' + (deck.title || cart.slice(0, 4).join('') + (cart.length > 4 ? '等' + cart.length + '词' : ''))).replace(/[\\/:*?"<>|\s]+/g, '-');
       var blob = await fixPptxAudio(await pptx.write({ outputType: 'arraybuffer' }));
       window.H1studio.lastPptx = blob;
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.pptx';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
-      toast('PPTX 已下载：' + ((pptx.slides && pptx.slides.length) || slides.length) + ' 页（游戏页后面各有一页答案）。' + (hasAudio ? '含 ' + hasAudio + ' 段朗读音频，放映时点击 🔊 播放。' : '') + (noAudio ? ' 有 ' + noAudio + ' 段音频没能放进去：请用网站地址打开（不要直接双击 index.html），刷新页面后再导出。' : '') + (missingImg ? ' 有 ' + missingImg + ' 张图片没能放进去（请用网站版打开再导出）。' : ''));
-    } catch (err) { console.error(err); toast('导出失败：' + (err && err.message || err)); }
+      toast(L('PPTX 已下载：{n} 页（游戏页后面各有一页答案）。', { n: (pptx.slides && pptx.slides.length) || slides.length }) + (hasAudio ? L('含 {n} 段朗读音频，放映时点击 🔊 播放。', { n: hasAudio }) : '') + (noAudio ? L(' 有 {n} 段音频没能放进去：请用网站地址打开（不要直接双击 index.html），刷新页面后再导出。', { n: noAudio }) : '') + (missingImg ? L(' 有 {n} 张图片没能放进去（请用网站版打开再导出）。', { n: missingImg }) : ''));
+    } catch (err) { console.error(err); toast(L('导出失败：') + (err && err.message || err)); }
     finally { btn.disabled = false; btn.textContent = label; }
   }
 
   /* =====================================================================
      6. AI：老师自选服务商（DeepSeek、通义千问、Kimi、豆包……OpenAI 兼容接口），自带 API key
      ===================================================================== */
+  /* 只保留两家：硅基流动（国内可用）和 Google AI Studio（Gemini） */
   var PROVIDERS = {
-    deepseek: { name: 'DeepSeek 深度求索', url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat', site: 'platform.deepseek.com' },
-    qwen: { name: '通义千问 Qwen（阿里云百炼）', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', model: 'qwen-plus', site: 'bailian.console.aliyun.com' },
-    kimi: { name: 'Kimi（月之暗面）', url: 'https://api.moonshot.cn/v1/chat/completions', model: 'moonshot-v1-32k', site: 'platform.moonshot.cn' },
-    doubao: { name: '豆包（火山方舟）', url: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions', model: '', site: 'console.volcengine.com/ark', needModel: '请在“高级”里填写模型 ID 或接入点 ID（ep-…）。' },
-    siliconflow: { name: '硅基流动 SiliconFlow', url: 'https://api.siliconflow.cn/v1/chat/completions', model: 'deepseek-ai/DeepSeek-V3', site: 'cloud.siliconflow.cn' },
-    qianfan: { name: '百度千帆（文心）', url: 'https://qianfan.baidubce.com/v2/chat/completions', model: 'ernie-4.0-turbo-8k', site: 'console.bce.baidu.com/qianfan' },
-    hunyuan: { name: '腾讯混元', url: 'https://api.hunyuan.cloud.tencent.com/v1/chat/completions', model: 'hunyuan-turbos-latest', site: 'console.cloud.tencent.com/hunyuan' },
-    openai: { name: 'ChatGPT（OpenAI）', url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini', site: 'platform.openai.com' },
-    gemini: { name: 'Google Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.5-flash', site: 'aistudio.google.com' },
-    openrouter: { name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', model: 'deepseek/deepseek-chat', site: 'openrouter.ai' },
-    claude: { name: 'Claude（Anthropic）', kind: 'anthropic', model: 'claude-opus-5-5', site: 'console.anthropic.com' },
-    custom: { name: '其他（OpenAI 兼容接口）', url: '', model: '', site: '', needModel: '请在“高级”里填写接口地址和模型名称。' }
+    siliconflow: { name: '硅基流动 SiliconFlow', short: '硅基流动', url: 'https://api.siliconflow.cn/v1/chat/completions', model: 'deepseek-ai/DeepSeek-V3', host: 'api.siliconflow.cn', get: 'https://cloud.siliconflow.cn/i/DJLnatC0', getTxt: '注册（送免费额度）→ 左边「API 密钥」→ 新建密钥 → 复制', note: '国内可直接使用' },
+    gemini: { name: 'Google AI Studio（Gemini）', short: 'Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-flash-latest', host: 'generativelanguage.googleapis.com', get: 'https://aistudio.google.com/apikey', getTxt: '用 Google 账号登录 → Create API key → 复制', note: '免费；国内需要能访问 Google 的网络' }
   };
-  var aiCfg = Object.assign({ p: 'deepseek', models: {}, urls: {} }, store.get('h1ref-ai', {}));
-  if (!PROVIDERS[aiCfg.p]) aiCfg.p = 'deepseek';
+  var aiCfg = Object.assign({ p: 'siliconflow', models: {}, urls: {} }, store.get('h1ref-ai', {}));
+  if (!PROVIDERS[aiCfg.p]) aiCfg.p = 'siliconflow';
   try { var oldKey = localStorage.getItem('h1ref-ai-key'); if (oldKey && !localStorage.getItem('h1ref-key-claude')) localStorage.setItem('h1ref-key-claude', oldKey); localStorage.removeItem('h1ref-ai-key'); sessionStorage.removeItem('h1ref-ai-key'); } catch (e) {}
   var saveAi = function () { store.set('h1ref-ai', aiCfg); };
   function prov() { return PROVIDERS[aiCfg.p]; }
   function aiModel() { return (aiCfg.models[aiCfg.p] || '').trim() || prov().model; }
-  function aiUrl() { return (aiCfg.urls[aiCfg.p] || '').trim() || prov().url; }
+  function aiUrl() { return prov().url; }
   /* 只存一个 key（不分服务商）；旧版本按服务商分开存的 key 自动搬过来 */
   var KEY = 'h1ref-key';
   try { if (!localStorage.getItem(KEY) && !sessionStorage.getItem(KEY)) { var ok = localStorage.getItem('h1ref-key-' + aiCfg.p), sk = sessionStorage.getItem('h1ref-key-' + aiCfg.p); if (ok) localStorage.setItem(KEY, ok); else if (sk) sessionStorage.setItem(KEY, sk); } Object.keys(PROVIDERS).forEach(function (p) { localStorage.removeItem('h1ref-key-' + p); sessionStorage.removeItem('h1ref-key-' + p); }); } catch (e) {}
@@ -1894,100 +2066,84 @@
     try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); if (k) (remember ? localStorage : sessionStorage).setItem(KEY, k); } catch (e) {}
     paintAi();
   }
-  /* 自动识别：先看 key 的格式；普通 sk- 开头的 key 同时去几家的 /models 试一下（不花钱），哪家接受就是哪家 */
-  var PROBE = ['deepseek', 'qwen', 'kimi', 'siliconflow', 'hunyuan', 'openai', 'qianfan'];
+  /* 粘贴的 key 常带空格、引号、“Bearer ”或看不见的字符：清理掉 */
+  function cleanKey(k) { return String(k || '').replace(/["'“”‘’`<>]/g, ' ').trim().replace(/^(authorization\s*:\s*)?(bearer\s+)?/i, '').replace(/[^!-~]/g, ''); }
+  /* 从 key 的样子能看出是哪一家的，就自动切过去（不联网） */
   function guessByShape(k) {
-    if (/^sk-ant-/.test(k)) return 'claude';
-    if (/^sk-or-/.test(k)) return 'openrouter';
     if (/^AIza[\w-]{20,}$/.test(k)) return 'gemini';
-    if (/^bce-v3\//.test(k)) return 'qianfan';
-    if (/^sk-(proj|svcacct|admin)-/.test(k)) return 'openai';
-    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k)) return 'doubao';
+    if (/^sk-[A-Za-z0-9]{20,}$/.test(k)) return 'siliconflow';
     return null;
   }
-  function detectProvider(k) {
-    var g = guessByShape(k); if (g) return Promise.resolve(g);
-    return new Promise(function (resolve) {
-      var left = PROBE.length, done = false;
-      PROBE.forEach(function (p) {
-        var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 12000);
-        fetch(PROVIDERS[p].url.replace(/chat\/completions$/, 'models'), { headers: { 'Authorization': 'Bearer ' + k }, signal: ctl.signal })
-          .then(function (r) { if (r.ok && !done) { done = true; resolve(p); } })
-          .catch(function () {})
-          .then(function () { clearTimeout(t); if (--left === 0 && !done) resolve(null); });
-      });
-    });
-  }
-  var detectRun = 0;
-  async function runDetect() {
-    var k = $('aiKey').value.trim(), box = $('aiDetect'), run = ++detectRun;
-    if (!k) { box.className = 'detect'; box.textContent = ''; return; }
-    box.className = 'detect wait'; box.textContent = '正在识别这是哪一家的 key…';
-    var p = await detectProvider(k);
-    if (run !== detectRun) return;
-    if (p) {
-      aiCfg.p = p; saveAi(); $('aiProv').value = p; paintAi(); fillAiHint();
-      box.className = 'detect ok'; box.textContent = '✓ 已识别：' + PROVIDERS[p].name + (aiModel() ? '（模型 ' + aiModel() + '）' : '') + (PROVIDERS[p].needModel && !aiModel() ? ' — ' + PROVIDERS[p].needModel : '');
-    } else {
-      box.className = 'detect no'; box.textContent = '✗ 没有识别出来：key 可能不对、已过期，或来自暂不支持的服务。也可以在“高级”里手动选择。';
+
+  function showDetect(cls, txt) { var box = $('aiDetect'); box.className = 'detect' + (cls ? ' ' + cls : ''); box.textContent = txt || ''; }
+  var testRun = 0;
+  async function checkKey() {
+    var k = aiKey(), run = ++testRun;
+    if (!k) { showDetect('', ''); return; }
+    showDetect('wait', L('正在检查 key 能不能用…'));
+    try {
+      await compatText({ user: '只回答一个字：好', maxTokens: 64, test: true });
+      if (run === testRun) showDetect('ok', L('✓ 可以用了：') + L(prov().name) + (aiModel() ? L('（模型 {m}）', { m: aiModel() }) : ''));
+    } catch (e) {
+      if (run !== testRun) return;
+      var msg = aiError(e);
+      if (e && (e.status === 401 || (e.status === 400 && /api.?key/i.test(e.detail || '')))) msg = L('✗ 这个 key 不能用于「{p}」：可能复制不完整、已删除，或者第 1 步选错了。', { p: L(prov().short) });
+      showDetect('no', msg.charAt(0) === '✗' ? msg : '✗ ' + msg);
     }
   }
   function paintAi() {
     var b = studio.querySelector('.st-ai'); if (!b) return;
     b.classList.toggle('ok', !!aiKey());
-    b.innerHTML = (aiKey() ? 'AI：' + esc(prov().name.split(/[（ ]/)[0]) : 'AI 设置') + '<i class="dot"></i>';
+    b.innerHTML = (aiKey() ? (L.lang === 'zh' ? 'AI：' : 'AI: ') + esc(L(prov().short)) : L('AI 设置')) + '<i class="dot"></i>';
   }
   function fillAiHint() {
     var p = prov();
-    $('aiModelIn').value = aiCfg.models[aiCfg.p] || ''; $('aiModelIn').placeholder = p.model || '模型名称';
-    $('aiUrlIn').value = aiCfg.urls[aiCfg.p] || ''; $('aiUrlIn').placeholder = p.url || 'https://…/v1/chat/completions';
-    $('aiUrlRow').hidden = p.kind === 'anthropic';
-    var host = p.kind === 'anthropic' ? 'api.anthropic.com' : (aiUrl().match(/^https?:\/\/([^/]+)/) || [, '你填写的接口地址'])[1];
-    $('aiHint').innerHTML = '支持：DeepSeek、通义千问、Kimi、豆包、硅基流动、百度千帆、腾讯混元、ChatGPT、Gemini、OpenRouter、Claude。<br>key 只保存在你的浏览器里' + (aiKey() ? '，只发送给 <b>' + esc(host) + '</b>' : '') + '；费用按你的账户计算。识别时会用 key 去几家官方接口查一下模型列表（不产生费用）。';
+    studio.querySelectorAll('#aiProv .pv').forEach(function (b) { b.classList.toggle('on', b.dataset.p === aiCfg.p); });
+    $('aiModelIn').value = aiCfg.models[aiCfg.p] || ''; $('aiModelIn').placeholder = p.model;
+    $('aiGet').innerHTML = L('还没有 key？') + '<a href="' + esc(p.get) + '" target="_blank" rel="noopener noreferrer">' + L('点这里获取 ↗') + '</a>' + L('：') + esc(L(p.getTxt));
+    $('aiHint').innerHTML = L('🔒 key 只保存在这台电脑的浏览器里，只发送给 <b>{h}</b>（官方接口），不经过任何其他服务器；网页也被设置成不能把数据发到别的网站。', { h: esc(p.host) });
   }
+
   function fillAiDlg() {
-    $('aiProv').value = aiCfg.p;
-    $('aiKey').value = aiKey();
+    $('aiKey').value = aiKey(); $('aiKey').type = 'password';
     var rem = false; try { rem = !!localStorage.getItem(KEY); } catch (e) {}
     $('aiRemember').checked = rem;
     fillAiHint();
-    var box = $('aiDetect');
-    if (aiKey()) { box.className = 'detect ok'; box.textContent = '当前：' + prov().name + (aiModel() ? '（模型 ' + aiModel() + '）' : ''); } else { box.className = 'detect'; box.textContent = ''; }
+    if (aiKey()) showDetect('ok', L('已保存 key：') + L(prov().name) + (aiModel() ? L('（模型 {m}）', { m: aiModel() }) : '')); else showDetect('', '');
     $('aiStat').textContent = ''; $('aiStat').className = 'stat';
   }
   function openAi() { fillAiDlg(); $('aiDlg').showModal(); }
-  $('aiProv').innerHTML = Object.keys(PROVIDERS).map(function (k) { return '<option value="' + k + '">' + esc(PROVIDERS[k].name) + '</option>'; }).join('');
-  $('aiProv').addEventListener('change', function () { aiCfg.p = this.value; saveAi(); fillAiDlg(); paintAi(); });
-  $('aiKey').addEventListener('input', function () { setKey(this.value.trim(), $('aiRemember').checked); clearTimeout(runDetect.t); runDetect.t = setTimeout(runDetect, 500); });
-  $('aiRemember').addEventListener('change', function () { setKey($('aiKey').value.trim(), this.checked); });
+  $('aiProv').innerHTML = Object.keys(PROVIDERS).map(function (k) { var p = PROVIDERS[k]; return '<button type="button" class="pv" data-p="' + k + '"><b>' + esc(L(p.short)) + '</b><small>' + esc(L(p.note)) + '</small></button>'; }).join('');
+  $('aiProv').addEventListener('click', function (e) { var b = e.target.closest('.pv'); if (!b) return; aiCfg.p = b.dataset.p; saveAi(); fillAiHint(); paintAi(); if (aiKey()) checkKey(); });
+  $('aiKey').addEventListener('input', function () {
+    var k = cleanKey(this.value), g = guessByShape(k);
+    if (g && g !== aiCfg.p) { aiCfg.p = g; saveAi(); fillAiHint(); }
+    setKey(k, $('aiRemember').checked); clearTimeout(checkKey.t); checkKey.t = setTimeout(checkKey, 700);
+  });
+  $('aiKey').addEventListener('blur', function () { var k = cleanKey(this.value); if (k !== this.value) this.value = k; });
+  $('aiRemember').addEventListener('change', function () { setKey(cleanKey($('aiKey').value), this.checked); });
   $('aiModelIn').addEventListener('input', function () { aiCfg.models[aiCfg.p] = this.value.trim(); saveAi(); });
-  $('aiUrlIn').addEventListener('input', function () { aiCfg.urls[aiCfg.p] = this.value.trim(); saveAi(); });
 
-  async function testAi() {
-    var st = $('aiStat'); st.className = 'stat'; st.textContent = '连接中…';
-    try {
-      if (prov().kind === 'anthropic') { var c = await claudeClient(); var m = await c.models.retrieve(aiModel()); st.className = 'stat ok'; st.textContent = '✓ 可以使用 ' + (m.display_name || m.id); return; }
-      var r = await compatText({ user: '只回答一个字：好', maxTokens: 8, test: true });
-      st.className = 'stat ok'; st.textContent = '✓ 连接成功（' + aiModel() + '）' + (r.text ? '：' + r.text.slice(0, 10) : '');
-    } catch (e) { st.className = 'stat no'; st.textContent = aiError(e); }
-  }
   function aiError(e) {
-    if (!e) return '未知错误';
-    if (e.code === 'nokey') return '请先在「AI 设置」里填写 API key。';
-    if (e.code === 'nomodel') return prov().needModel || '请在「AI 设置 → 高级」里填写模型名称。';
-    if (e.code === 'nourl') return '请在「AI 设置 → 高级」里填写接口地址。';
-    if (e.code === 'refusal') return 'AI 没有完成这个请求，请换一种要求再试。';
-    if (e.code === 'aborted') return '已停止。';
-    var s = e.status, detail = e.detail ? '（' + String(e.detail).slice(0, 120) + '）' : '';
-    if (s === 401) return 'API key 不对，请检查后再试。' + detail;
-    if (s === 402) return '账户余额不足（402），请先充值。';
-    if (s === 403) return '这个 key 没有权限使用该模型。' + detail;
-    if (s === 404) return '找不到接口或模型（404），请检查「高级」里的模型名称 / 接口地址。' + detail;
-    if (s === 429) return '请求太多或额度不足（429），请稍等再试。';
-    if (s >= 500) return 'AI 服务现在很忙（' + s + '），请稍后再试。';
-    if (s === 400) return '请求被拒绝（400）' + (detail || '：' + e.message);
-    if (!s) return '连不上 AI：请检查网络；也可能是这个服务不允许网页直接访问，请换一个服务商。';
-    return 'AI 出错（' + s + '）' + detail;
+    if (!e) return L('未知错误');
+    if (e.code === 'nokey') return L('请先在「AI 设置」里填写 API key。');
+    if (e.code === 'nomodel') return prov().needModel || L('请在「AI 设置 → 高级」里填写模型名称。');
+    if (e.code === 'nourl') return L('请在「AI 设置 → 高级」里填写接口地址。');
+    if (e.code === 'refusal') return L('AI 没有完成这个请求，请换一种要求再试。');
+    if (e.code === 'aborted') return L('已停止。');
+    var s = e.status, detail = e.detail ? '（' + String(e.detail).slice(0, 120) + '）' : '', sf = aiCfg.p === 'siliconflow';
+    if (s === 400 && /api.?key/i.test(e.detail || '')) return L('API key 不对，请检查后再试。');
+    if (sf && (s === 402 || s === 403)) return L('硅基流动账户余额不足或还没实名认证：请到 cloud.siliconflow.cn 完成实名认证；或在「高级」里把模型改成免费的 Qwen/Qwen2.5-7B-Instruct。') + detail;
+    if (!s && aiCfg.p === 'gemini') return L('连不上 Google：国内需要能访问 Google 的网络。也可以改用「硅基流动」。');
+    if (s === 401) return L('API key 不对，请检查后再试。') + detail;
+    if (s === 402) return L('账户余额不足（402），请先充值。');
+    if (s === 403) return L('这个 key 没有权限使用该模型。') + detail;
+    if (s === 404) return L('找不到接口或模型（404），请检查「高级」里的模型名称 / 接口地址。') + detail;
+    if (s === 429) return L('请求太多或额度不足（429），请稍等再试。');
+    if (s >= 500) return L('AI 服务现在很忙（{s}），请稍后再试。', { s: s });
+    if (s === 400) return L('请求被拒绝（400）') + (detail || L('：') + e.message);
+    if (!s) return L('连不上 AI：请检查网络；也可能是这个服务不允许网页直接访问，请换一个服务商。');
+    return L('AI 出错（{s}）', { s: s }) + detail;
   }
   function fail(code) { var e = new Error(code); e.code = code; return e; }
 
@@ -1997,21 +2153,22 @@
     '',
     'HARD RULES',
     '1. Chinese text may use ONLY words from the HSK1 list below, plus numbers and punctuation. Never use any other word or character. For people use 我, 你, 他, 她, 妈妈, 爸爸, 老师, 同学, 朋友; the only allowed personal names are 小月 and 小白.',
-    '2. Sentences are short and simple: one clause, about 4–12 characters. Everyday situations: family, school, shop, restaurant, time, weather, hobbies.',
+    '2. Sentences are short and simple (about 4–14 characters; a dialog or reading text may join two short clauses with a comma). Everyday situations: family, school, shop, restaurant, time, weather, hobbies. Everything must sound like something a native speaker would really say.',
     '3. Simplified characters. Pinyin uses tone marks and spaces between words, e.g. "Wǒ ài māma."',
     '4. English is only for meanings and translations; keep it plain.',
-    '5. Every item must use at least one of the target words given by the teacher. Spread the target words evenly across items.',
-    '6. For choice questions: exactly 4 options, exactly one correct, distractors must be clearly wrong but plausible for beginners. "answer" must be copied exactly from "options".',
+    '5. Every item must use at least one of the target words given by the teacher. Spread the target words evenly across items. (A dialog or reading text is ONE item: it uses only the target words that fit its one situation.)',
+    '6. For choice questions: exactly 4 DIFFERENT options of the same kind (all places, all foods, all times…), exactly one correct, distractors clearly wrong but plausible for beginners. "answer" must be copied exactly from "options". Every option must itself be an HSK1 word (e.g. the only HSK1 animals are 猫 and 狗 — never 鸟, 鱼).',
+    '7. Listening items: "say" is what students HEAR — one or two natural sentences (6–20 characters) that clearly contain the answer, e.g. say "我家有一只小猫。" q "我家有什么？" answer "猫". "q" asks about ONE detail of "say" and is NOT the same sentence. None of the three wrong options may appear in "say". Vary the question: who / where / what / when / how many / what is someone doing.',
     '',
     'OUTPUT FORMAT',
     'JSON Lines: one complete JSON object per line, nothing else — no markdown fences, no numbering, no comments, no blank lines, no explanation before or after.',
     'Schemas by type:',
     'blank:     {"type":"blank","q":"我 ＿＿ 妈妈。","options":["爱","吃","去","是"],"answer":"爱","en":"I love my mom."}   (q uses ＿＿ for the gap)',
-    'listen:    {"type":"listen","say":"<sentence read aloud to students>","q":"<short question in Chinese, HSK1 words only>","options":["…","…","…","…"],"answer":"…"}',
+    'listen:    {"type":"listen","say":"<the sentence read aloud to students, written in Chinese characters (汉字) only — never pinyin>","q":"<short question in Chinese, HSK1 words only>","options":["…","…","…","…"],"answer":"…"}',
     'translate: {"type":"translate","dir":"zh-en" or "en-zh","q":"<source sentence>","answer":"<reference translation>","py":"<pinyin of the Chinese sentence>"}',
     'read:      {"type":"read","passage":"<3-5 short Chinese sentences forming a tiny text>","py":"<pinyin of the passage>","en":"<English translation>","qs":[{"q":"<question in Chinese>","options":["…","…","…","…"],"answer":"…"}]}   (2-3 questions per passage; one passage = one line)',
     'order:     {"type":"order","words":["我","爱","妈妈"],"answer":"我爱妈妈。","en":"I love my mom."}   (words = the sentence split into words, without the final punctuation, in correct order — the app shuffles them)',
-    'dialog:    {"type":"dialog","title":"…","lines":[{"who":"A","zh":"…","py":"…","en":"…"}]}',
+    'dialog:    {"type":"dialog","plan":{"situation":"…","goal":"…","words":["…"]},"title":"…","scene":"…","lines":[{"who":"<speaker name>","zh":"…","py":"…"}]}',
     '',
     'HSK1 WORD LIST (word|pinyin|English):',
     LIST.map(function (r) { return r[0] + '|' + r[1] + '|' + r[3]; }).join('\n')
@@ -2019,18 +2176,68 @@
 
   function aiText(o) { return prov().kind === 'anthropic' ? claudeText(o) : compatText(o); }
 
+  /* 没有录音的句子（AI 写的对话、短文、听力题）：用硅基流动的语音合成朗读，结果缓存在本页 */
+  var ttsCache = {}, ttsBlob = {};
+  /* CosyVoice 生成的音频：开头常有 0.2–0.5 秒静音，句中停顿常常接近 1 秒（还会在没有标点的地方停），听起来一顿一顿的。
+     这里解码后切掉首尾静音，把超过 0.34 秒的停顿压到 0.34 秒，再存成 WAV（PPT 也能直接嵌入） */
+  function tightenAudio(ab) {
+    return new OfflineAudioContext(1, 1, 24000).decodeAudioData(ab).then(function (buf) {
+      var d = buf.getChannelData(0), sr = buf.sampleRate, win = Math.round(sr * 0.01), n = Math.ceil(d.length / win), loud = new Uint8Array(n);
+      for (var k = 0; k < n; k++) { var e = 0, a = k * win, b = Math.min(a + win, d.length); for (var j = a; j < b; j++) e += d[j] * d[j]; loud[k] = Math.sqrt(e / Math.max(1, b - a)) >= 0.008 ? 1 : 0; }
+      var first = loud.indexOf(1), last = loud.lastIndexOf(1); if (first < 0) return null;
+      var maxGap = 34, segs = [], start = Math.max(0, first - 3), run = 0;
+      for (var i = first; i <= last; i++) {
+        if (loud[i]) { if (run > maxGap) { segs.push([start, i - run + maxGap / 2]); start = i - maxGap / 2; } run = 0; } else run++;
+      }
+      segs.push([start, Math.min(n, last + 12)]);
+      var len = 0; segs.forEach(function (s) { len += (s[1] - s[0]) * win; });
+      var out = new Float32Array(len), pos = 0;
+      segs.forEach(function (s) { var part = d.subarray(s[0] * win, Math.min(d.length, s[1] * win)); out.set(part, pos); pos += part.length; });
+      out = out.subarray(0, pos);
+      /* 16 位 PCM WAV */
+      var wav = new DataView(new ArrayBuffer(44 + out.length * 2)), str = function (o, s) { for (var c = 0; c < s.length; c++) wav.setUint8(o + c, s.charCodeAt(c)); };
+      str(0, 'RIFF'); wav.setUint32(4, 36 + out.length * 2, true); str(8, 'WAVEfmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+      wav.setUint32(24, sr, true); wav.setUint32(28, sr * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); str(36, 'data'); wav.setUint32(40, out.length * 2, true);
+      for (var m = 0; m < out.length; m++) wav.setInt16(44 + m * 2, Math.max(-1, Math.min(1, out[m])) * 0x7fff, true);
+      return new Blob([wav.buffer], { type: 'audio/wav' });
+    });
+  }
+  window.H1cloudTTS = function (text) {
+    text = String(text || '').replace(/——/g, '。').replace(/\s+/g, '');
+    if (aiCfg.p !== 'siliconflow' || !aiKey() || !text) return Promise.resolve(null);
+    if (ttsCache[text]) return ttsCache[text];
+    var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 30000);
+    var p = fetch('https://api.siliconflow.cn/v1/audio/speech', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + aiKey() },
+      body: JSON.stringify({ model: 'FunAudioLLM/CosyVoice2-0.5B', voice: 'FunAudioLLM/CosyVoice2-0.5B:anna', input: text, response_format: 'mp3', speed: 1 }) })
+      .then(function (r) { if (!r.ok) throw new Error('tts ' + r.status); return r.arrayBuffer(); })
+      .then(function (ab) { if (!ab.byteLength) throw new Error('empty'); return tightenAudio(ab.slice(0)).catch(function () { return null; }).then(function (w) { return w || new Blob([ab], { type: 'audio/mpeg' }); }); })
+      .then(function (b) { ttsBlob[text] = b; return URL.createObjectURL(b); })
+      .catch(function (e) { delete ttsCache[text]; return null; })
+      .finally(function () { clearTimeout(tm); });
+    return (ttsCache[text] = p);
+  };
+  /* AI 写完对话 / 短文后，马上在后台把每一句的语音准备好：老师点 🔊 时不用再等 */
+  async function prefetchTTS(texts) { for (var i = 0; i < texts.length; i++) { try { await window.H1cloudTTS(texts[i]); } catch (e) {} } }
+  function aiTexts(kind, o) {
+    if (!o) return [];
+    if (kind === 'dialog') return (o.lines || []).map(function (l) { return l.zh; });
+    return [String(o.passage || '')];
+  }
+
   /* OpenAI 兼容接口（DeepSeek / 通义千问 / Kimi / 豆包 / 硅基流动 / 千帆 / 混元 / OpenAI）：fetch + SSE 流式 */
   async function compatText(o) {
     var key = aiKey(), url = aiUrl(), model = aiModel();
     if (!key) throw fail('nokey'); if (!url) throw fail('nourl'); if (!model) throw fail('nomodel');
-    var body = { model: model, messages: [{ role: 'system', content: o.system || SYSTEM }].concat(o.messages || [{ role: 'user', content: o.user }]), max_tokens: o.maxTokens || 4000, temperature: 0.7, stream: !o.test };
+    var body = { model: model, messages: [{ role: 'system', content: o.system || SYSTEM }].concat(o.messages || [{ role: 'user', content: o.user }]), max_tokens: o.maxTokens || 4000, temperature: o.temp != null ? o.temp : 0.7, stream: !o.test };
     if (o.test) body.messages = [{ role: 'user', content: o.user }];
+    /* Gemini 的“思考”会占用 max_tokens，JSON 常常写一半就断：调低思考、放宽上限 */
+    if (/googleapis\.com/.test(url) && !o.test) { body.reasoning_effort = 'low'; body.max_tokens = Math.max(body.max_tokens * 3, 8000); }
     var res;
     try { res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key }, body: JSON.stringify(body), signal: o.signal }); }
     catch (e) { if (e.name === 'AbortError') throw fail('aborted'); var ne = new Error(e.message); ne.status = 0; throw ne; }
     if (!res.ok) {
       var txt = ''; try { txt = await res.text(); } catch (e) {}
-      var msg = txt; try { var j = JSON.parse(txt); msg = (j.error && (j.error.message || j.error.code)) || j.message || j.msg || txt; } catch (e) {}
+      var msg = txt; try { var j = JSON.parse(txt); if (Array.isArray(j)) j = j[0] || {}; msg = (j.error && (j.error.message || j.error.code)) || j.message || j.msg || txt; } catch (e) {}
       var er = new Error('HTTP ' + res.status); er.status = res.status; er.detail = msg; throw er;
     }
     if (o.test) { var tj = await res.json(); return { text: (tj.choices && tj.choices[0] && tj.choices[0].message && tj.choices[0].message.content) || '' }; }
@@ -2081,17 +2288,30 @@
     function one(l) { l = l.trim().replace(/^```\w*/, '').replace(/```$/, '').replace(/,\s*$/, '').trim(); if (l.charAt(0) !== '{') return; try { onObj(JSON.parse(l)); } catch (e) {} }
     return { push: function (t) { buf += t; var i; while ((i = buf.indexOf('\n')) >= 0) { one(buf.slice(0, i)); buf = buf.slice(i + 1); } }, end: function () { one(buf); buf = ''; } };
   }
-  function parseLines(text) { var out = [], p = lineParser(function (o) { out.push(o); }); p.push(text); p.end(); return out; }
+  function parseLines(text) {
+    var out = [], p = lineParser(function (o) { out.push(o); }); p.push(text); p.end();
+    if (out.length) return out;
+    /* AI 有时把 JSON 分成多行写：按括号配对整体取出 */
+    var t = String(text || ''), depth = 0, start = -1, inStr = false, esc2 = false;
+    for (var i = 0; i < t.length; i++) {
+      var ch = t[i];
+      if (inStr) { if (esc2) esc2 = false; else if (ch === '\\') esc2 = true; else if (ch === '"') inStr = false; continue; }
+      if (ch === '"') inStr = true;
+      else if (ch === '{') { if (!depth) start = i; depth++; }
+      else if (ch === '}' && depth) { depth--; if (!depth) { try { out.push(JSON.parse(t.slice(start, i + 1))); } catch (e) {} } }
+    }
+    return out;
+  }
 
   /* =====================================================================
      7. 练习
      ===================================================================== */
   function renderExOpts() {
     $('exTypes').innerHTML = EXT.map(function (t) {
-      return '<div class="extype"><label><input type="checkbox" data-extype="' + t[0] + '"' + (exCfg.on[t[0]] ? ' checked' : '') + '> ' + t[1] + ' <small>' + t[2] + '</small></label>' +
-        '<input type="number" min="1" max="20" data-excount="' + t[0] + '" value="' + exCfg.n[t[0]] + '" title="' + (t[0] === 'read' ? '短文篇数' : t[0] === 'match' ? '每组词数' : '题数') + '">' +
-        (t[0] === 'translate' ? '<select id="exDir"><option value="mix">中↔英 混合</option><option value="zh-en">中 → 英</option><option value="en-zh">英 → 中</option></select>' : '') + '</div>';
-    }).join('') + '<p class="hint">阅读理解的数量 = 短文篇数；连线的数量 = 每组词数（本地生成）。</p>';
+      return '<div class="extype"><label><input type="checkbox" data-extype="' + t[0] + '"' + (exCfg.on[t[0]] ? ' checked' : '') + '> ' + (L.lang === 'zh' ? t[1] + ' <small>' + t[2] + '</small>' : L(t[1]) + ' <small lang="zh">' + t[1] + '</small>') + '</label>' +
+        '<input type="number" min="1" max="20" data-excount="' + t[0] + '" value="' + exCfg.n[t[0]] + '" title="' + L(t[0] === 'read' ? '短文篇数' : t[0] === 'match' ? '每组词数' : '题数') + '">' +
+        (t[0] === 'translate' ? '<select id="exDir"><option value="mix">' + L('中↔英 混合') + '</option><option value="zh-en">' + L('中 → 英') + '</option><option value="en-zh">' + L('英 → 中') + '</option></select>' : '') + '</div>';
+    }).join('') + '<p class="hint">' + L('阅读理解的数量 = 短文篇数；连线的数量 = 每组词数（本地生成）。') + '</p>';
     $('exDir').value = exCfg.dir; $('exNote').value = exCfg.note || '';
   }
   var exData = null, exRun = 0;
@@ -2150,9 +2370,40 @@
     }
   };
 
+  /* AI 偶尔把听力原文写成拼音：按 HSK1 词表把拼音换回汉字（先找词汇篮里的词） */
+  var PY2HZ = null;
+  function pyKey(p) { return String(p).toLowerCase().replace(/[^a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/g, ''); }
+  function pinyinToHz(t) {
+    if (!PY2HZ) { PY2HZ = {}; LIST.forEach(function (r) { var k = pyKey(r[1]); if (k && !PY2HZ[k]) PY2HZ[k] = r[0]; }); }
+    var mine = {}; cart.forEach(function (w) { mine[pyKey(LIST[IDX[w]][1])] = w; });
+    var names = { 'xiǎoyuè': '小月', 'xiǎobái': '小白', 'shì': '是', 'tā': '他', 'tāmen': '他们', 'zài': '在', 'qián': '钱', 'jiàn': '见', 'zuò': '做' }, ok = true;
+    var out = String(t).split(/(\s+|[,.!?;:，。！？；：])/).map(function (tok) {
+      if (!tok || /^\s+$/.test(tok)) return '';
+      var punct = { ',': '，', '.': '。', '!': '！', '?': '？', ';': '；', ':': '：' }; if (punct[tok]) return punct[tok]; if (/^[，。！？；：]$/.test(tok)) return tok;
+      var k = pyKey(tok), hz = mine[k] || names[k] || PY2HZ[k];
+      if (!hz) ok = false; return hz || tok;
+    }).join('');
+    return ok ? out : null;
+  }
   function normalize(it, type) {
     it.type = type;
-    if (it.options && it.answer != null) { it.options = it.options.map(String).slice(0, 4); if (it.options.indexOf(String(it.answer)) < 0) it.warn = '答案不在选项里，请检查'; else it.options = shuffle(it.options); }
+    if (type === 'listen' && it.say && !/[\u4e00-\u9fff]/.test(it.say)) { var hz = pinyinToHz(it.say); if (hz) it.say = hz; else it.warn = '听力原文是拼音，请检查'; }
+    it.fix = '';
+    if (it.options && it.answer != null) {
+      var all = it.options.map(String);
+      it.options = all.filter(function (o, k) { return all.indexOf(o) === k; }).slice(0, 4);
+      if (it.options.indexOf(String(it.answer)) < 0) { it.warn = '答案不在选项里，请检查'; it.fix = 'the answer is not one of the options'; }
+      else {
+        if (it.options.length < all.slice(0, 4).length || it.options.length < 3) { it.warn = '选项有重复，请检查'; it.fix = 'two options are the same; all 4 options must be different'; }
+        it.options = shuffle(it.options);
+      }
+      /* 听力：录音里必须有答案，错误选项不能出现在录音里 */
+      if (type === 'listen' && !it.fixedQ && it.say && /[一-鿿]/.test(String(it.answer))) {
+        var said = String(it.say);
+        if (said.indexOf(String(it.answer)) < 0) { it.warn = '录音里听不到答案，请检查'; it.fix = 'the answer "' + it.answer + '" is not in "say"'; }
+        else if (it.options.some(function (o) { return o !== String(it.answer) && said.indexOf(o) >= 0 && String(it.answer).indexOf(o) < 0; })) { it.warn = '错误选项也出现在录音里，请检查'; it.fix = 'a wrong option also appears in "say"'; }
+      }
+    }
     if (it.qs) it.qs.forEach(function (q) { if (q.options) { q.options = q.options.map(String); if (q.options.indexOf(String(q.answer)) >= 0) q.options = shuffle(q.options); } });
     if (type === 'order' && it.words) { var w0 = it.words.filter(function (x) { return !punct.test(x); }), sh = shuffle(w0), g = 0; while (sh.join('') === w0.join('') && g++ < 6) sh = shuffle(w0); it.shuffled = sh; }
     var zhParts = [it.fixedQ ? '' : it.q, it.say, it.passage, it.answer, (it.options || []).join(''), (it.words || []).join('')];
@@ -2164,25 +2415,25 @@
   }
 
   async function makeExercises(useAI) {
-    if (!cart.length) return toast('词汇篮是空的。');
+    if (!cart.length) return toast(L('词汇篮是空的。'));
     var types = EXT.filter(function (t) { return exCfg.on[t[0]]; });
-    if (!types.length) return toast('请至少选一种题型。');
-    if (useAI && !aiKey()) { toast('AI 生成需要 API key。'); return openAi(); }
+    if (!types.length) return toast(L('请至少选一种题型。'));
+    if (useAI && !aiKey()) { toast(L('AI 生成需要 API key。')); return openAi(); }
     var run = ++exRun, t0 = Date.now();
     exData = { ai: useAI, sections: types.map(function (t) { return { type: t[0], items: [], status: 'wait' }; }) };
     renderExAll();
     if (!useAI) {
-      exData.sections.forEach(function (s) { s.items = LOCAL[s.type](exCfg.n[s.type]).map(function (it) { return normalize(it, s.type); }); s.status = 'done'; });
-      renderExAll(); $('exStat').textContent = '本地生成 · ' + (Date.now() - t0) + ' ms';
+      exData.sections.forEach(function (s) { s.items = balance(LOCAL[s.type](exCfg.n[s.type]).map(function (it) { return normalize(it, s.type); })); s.status = 'done'; });
+      renderExAll(); $('exStat').textContent = L('本地生成') + ' · ' + (Date.now() - t0) + ' ms';
       return;
     }
-    $('exStat').textContent = 'AI 生成中…';
-    var timer = setInterval(function () { if (run !== exRun) return clearInterval(timer); $('exStat').textContent = 'AI 生成中… ' + ((Date.now() - t0) / 1000).toFixed(0) + ' 秒'; }, 1000);
+    $('exStat').textContent = L('AI 生成中…');
+    var timer = setInterval(function () { if (run !== exRun) return clearInterval(timer); $('exStat').textContent = L('AI 生成中…') + ' ' + ((Date.now() - t0) / 1000).toFixed(0) + ' ' + L('秒'); }, 1000);
     await Promise.all(exData.sections.map(function (s, i) { return aiSection(s, i, run); }));
     clearInterval(timer);
     if (run === exRun) {
       var bad = exData.sections.reduce(function (a, s) { return a + s.items.filter(function (it) { return it.bad && it.bad.length; }).length; }, 0);
-      $('exStat').textContent = 'AI 完成 · ' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒' + (bad ? ' · ' + bad + ' 题含超纲字（已标出）' : '');
+      $('exStat').textContent = L('AI 完成') + ' · ' + ((Date.now() - t0) / 1000).toFixed(1) + ' ' + L('秒') + (bad ? ' · ' + L('{n} 题含超纲字（已标出）', { n: bad }) : '');
     }
   }
   async function aiSection(s, i, run) {
@@ -2199,9 +2450,37 @@
       if (run !== exRun) return;
       var final = parseLines(res.text);
       if (final.length) s.items = final.map(function (o) { return normalize(o, s.type); });
+      /* 有问题的题（超纲字、选项重复、录音里没有答案……）：告诉 AI 原因，让它重写这几题，只重写一次 */
+      var badIdx = s.items.map(function (it, k) { return (it.bad && it.bad.length) || it.fix ? k : -1; }).filter(function (k) { return k >= 0; });
+      if (badIdx.length) {
+        s.fixing = badIdx.length; renderSection(i);
+        var why = badIdx.map(function (k) { var it = s.items[k], o = {}; ['type', 'say', 'q', 'options', 'answer', 'passage', 'qs', 'words', 'dir', 'en'].forEach(function (f) { if (it[f] != null) o[f] = it[f]; });
+          return JSON.stringify(o) + '\n  problem: ' + [it.bad && it.bad.length ? 'uses characters that are not in the HSK1 list: ' + it.bad.join(' ') : '', it.fix].filter(Boolean).join('; '); }).join('\n');
+        try {
+          var res2 = await aiText({ user: user + '\n\nThese items have problems. Write ' + badIdx.length + ' NEW replacement JSON lines (same type, different content), fixing every problem:\n' + why, maxTokens: 3000 });
+          if (run !== exRun) return;
+          var fixed = parseLines(res2.text).map(function (o) { return normalize(o, s.type); });
+          badIdx.forEach(function (k, j) { var nw = fixed[j], old = s.items[k]; if (nw && (!nw.fix && nw.bad.length <= old.bad.length)) s.items[k] = nw; });
+        } catch (e) {}
+        s.fixing = 0;
+      }
+      balance(s.items);
       s.status = 'done';
     } catch (e) { if (run !== exRun) return; console.error(e); s.status = 'error'; s.err = aiError(e); }
     renderSection(i);
+  }
+  /* 正确答案的位置轮流放在 A、B、C、D（每 4 题一轮，顺序打乱），不会总是同一个字母 */
+  function balance(items) {
+    var slots = [];
+    function next() { if (!slots.length) slots = shuffle([0, 1, 2, 3]); return slots.pop(); }
+    function place(o) {
+      if (!o.options || o.options.length < 2) return;
+      var ans = String(o.answer), k = o.options.indexOf(ans); if (k < 0) return;
+      var rest = shuffle(o.options.filter(function (x, j) { return j !== k; })), pos = next() % o.options.length;
+      rest.splice(pos, 0, ans); o.options = rest;
+    }
+    items.forEach(function (it) { if (it.qs) it.qs.forEach(place); else place(it); });
+    return items;
   }
   function retrySection(i) { var s = exData && exData.sections[i]; if (s) aiSection(s, i, exRun); }
 
@@ -2219,19 +2498,19 @@
     var h = secHead(s, i);
     if (s.type === 'match') h += s.items.map(matchHTML).join('');
     else h += '<ol class="items">' + s.items.map(itemHTML).join('') + '</ol>';
-    if (s.status === 'run') h += '<p class="loading"><i></i> AI 正在写' + (s.items.length ? '（已完成 ' + s.items.length + ' 题）' : '…') + '</p>';
-    if (s.status === 'error') h += '<p class="err">' + esc(s.err) + ' <button class="btn ghost sm" data-act="sec-retry" data-s="' + i + '">重试</button></p>';
+    if (s.status === 'run') h += '<p class="loading"><i></i> ' + (s.fixing ? L('AI 正在重写 {n} 道有问题的题…', { n: s.fixing }) : s.items.length ? L('AI 正在写（已完成 {n} 题）', { n: s.items.length }) : L('AI 正在写…')) + '</p>';
+    if (s.status === 'error') h += '<p class="err">' + esc(s.err) + ' <button class="btn ghost sm" data-act="sec-retry" data-s="' + i + '">' + L('重试') + '</button></p>';
     el.innerHTML = h;
   }
   function optsHTML(opts, ans) {
     return '<div class="eopts">' + opts.map(function (o, k) { return '<button class="eopt" data-ok="' + (o === String(ans) ? 1 : 0) + '">' + 'ABCD'[k] + '. ' + esc(o) + '</button>'; }).join('') + '</div>';
   }
   function ansLetter(it) { var k = (it.options || []).indexOf(String(it.answer)); return k >= 0 ? 'ABCD'[k] + '. ' : ''; }
-  function flags(it) { return (it.bad && it.bad.length ? '<span class="flag">超纲字：' + esc(it.bad.join(' ')) + '</span>' : '') + (it.warn ? '<span class="flag">' + esc(it.warn) + '</span>' : ''); }
+  function flags(it) { return (it.bad && it.bad.length ? '<span class="flag">' + L('超纲字：') + esc(it.bad.join(' ')) + '</span>' : '') + (it.warn ? '<span class="flag">' + esc(L(it.warn)) + '</span>' : ''); }
   function itemHTML(it) {
     var h = '<li class="item">';
     if (it.type === 'blank') h += '<div class="eq zh">' + esc(String(it.q).replace(/\s+/g, '')) + '</div>' + (it.en ? '<div class="hint-en">' + esc(it.en) + '</div>' : '') + optsHTML(it.options || [], it.answer) + '<div class="ans">答案：' + ansLetter(it) + esc(it.answer) + '</div>';
-    else if (it.type === 'listen') h += '<div class="eq"><button class="say-btn" data-say="' + esc(it.say) + '" title="播放">' + ICON_PLAY + '</button><button class="say-btn slow" data-say="' + esc(it.say) + '" data-rate="0.55" title="慢速">慢</button> <span class="zh">' + esc(it.q) + '</span></div>' + optsHTML(it.options || [], it.answer) + '<div class="ans">答案：' + ansLetter(it) + esc(it.answer) + '<br>录音：' + esc(it.say) + '</div>';
+    else if (it.type === 'listen') h += '<div class="eq"><button class="say-btn" data-say="' + esc(it.say) + '" title="' + L('播放') + '">' + ICON_PLAY + '</button><button class="say-btn slow" data-say="' + esc(it.say) + '" data-rate="0.55" title="' + L('慢速') + '">慢</button> <span class="zh">' + esc(it.q) + '</span></div>' + optsHTML(it.options || [], it.answer) + '<div class="ans">答案：' + ansLetter(it) + esc(it.answer) + '<br>录音：' + esc(it.say) + '</div>';
     else if (it.type === 'translate') h += '<div class="eq"><span class="dir">' + (it.dir === 'en-zh' ? '英→中' : '中→英') + '</span> <span class="' + (it.dir === 'en-zh' ? '' : 'zh') + '">' + esc(it.q) + '</span></div><div class="wline"></div><div class="ans">参考答案：' + esc(it.answer) + (it.py ? '<br>' + esc(it.py) : '') + '</div>';
     else if (it.type === 'read') h += '<div class="passage zh">' + esc(it.passage) + '</div>' + (it.py ? '<div class="ans">' + esc(it.py) + (it.en ? '<br>' + esc(it.en) : '') + '</div>' : '') + '<ol class="subq">' + (it.qs || []).map(function (q) { return '<li><div class="eq zh">' + esc(q.q) + '</div>' + optsHTML(q.options || [], q.answer) + '<div class="ans">答案：' + esc(q.answer) + '</div></li>'; }).join('') + '</ol>';
     else if (it.type === 'order') h += '<div class="chips">' + (it.shuffled || it.words || []).map(function (w) { return '<span class="chip zh">' + esc(w) + '</span>'; }).join('') + '</div><div class="wline"></div><div class="ans">答案：' + esc(it.answer) + (it.en ? ' · ' + esc(it.en) : '') + '</div>';
@@ -2262,14 +2541,14 @@
     return L.concat(A).join('\n');
   }
   function copyEx() {
-    if (!exData) return toast('还没有练习。');
+    if (!exData) return toast(L('还没有练习。'));
     var txt = exPlain();
-    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('已复制（题目 + 答案），可以粘贴到 Word。'); }, function () {
-      var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('已复制。'); } catch (e) { toast('复制失败。'); } ta.remove();
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast(L('已复制（题目 + 答案），可以粘贴到 Word。')); }, function () {
+      var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast(L('已复制。')); } catch (e) { toast(L('复制失败。')); } ta.remove();
     });
   }
   function printEx() {
-    if (!exData) return toast('还没有练习。');
+    if (!exData) return toast(L('还没有练习。'));
     document.body.classList.add('print-ex');
     var done = function () { document.body.classList.remove('print-ex'); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
@@ -2280,7 +2559,22 @@
      8. 教学助手（聊天）：根据老师选的词（词汇篮或当前词）给教学建议；用「AI 设置」里的同一个 key
      ===================================================================== */
   var chat = { msgs: store.get('h1ref-chat', []), scope: 'cart', busy: null };
-  var CHAT_CHIPS = [
+  /* 建议问题跟界面语言走：教学助手会用提问的语言回答 */
+  var CHAT_CHIPS = L.lang === 'en' ? [
+    'Plan a 45-minute lesson for these words (BOPPPS)',
+    'Suggest 3 classroom games for these words',
+    'Teaching difficulties and common student errors for these words',
+    'Which similar words are easily confused with these? How do I explain the difference?',
+    'Introduce these words through one everyday situation',
+    'Write a short dialogue using these words (with pinyin)'
+  ] : L.lang === 'vi' ? [
+    'Thiết kế một tiết học 45 phút cho những từ này (BOPPPS)',
+    'Gợi ý 3 trò chơi trên lớp cho những từ này',
+    'Điểm khó khi dạy và lỗi học sinh hay mắc với những từ này',
+    'Những từ này dễ nhầm với từ nào? Giảng sự khác nhau thế nào cho rõ?',
+    'Dẫn nhập những từ này qua một tình huống đời thường',
+    'Viết một đoạn hội thoại ngắn dùng những từ này (kèm pinyin)'
+  ] : [
     '为这些词设计一节 45 分钟的课（BOPPPS）',
     '推荐 3 个适合这些词的课堂游戏',
     '这些词的教学难点和学生常见错误',
@@ -2290,19 +2584,19 @@
     'Gợi ý cách dạy những từ này cho học viên mới bắt đầu'
   ];
   var fab = document.createElement('button');
-  fab.className = 'chat-fab'; fab.id = 'chatFab'; fab.title = '教学助手：按你选的词给教学建议';
-  fab.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 5h16v11H9l-5 4V5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>教学助手</span>';
+  fab.className = 'chat-fab'; fab.id = 'chatFab'; fab.title = L('教学助手：按你选的词给教学建议');
+  fab.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 5h16v11H9l-5 4V5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>' + L('教学助手') + '</span>';
   document.body.appendChild(fab);
   var panel = document.createElement('aside');
   panel.className = 'chat'; panel.id = 'chatPanel'; panel.hidden = true;
   panel.innerHTML =
-    '<header class="chat-head"><div><b>教学助手</b><small>Teaching assistant · 按你选的词给建议</small></div><span class="sp"></span>' +
-    '<button class="chat-ic" data-chat="new" title="新对话">↺</button><button class="chat-ic" data-chat="close" title="关闭">✕</button></header>' +
-    '<div class="chat-ctx"><div class="seg"><button data-scope="cart">词汇篮 <b id="chatCartN"></b></button><button data-scope="word">当前词</button></div><div class="chat-words" id="chatWords"></div></div>' +
+    '<header class="chat-head"><div><b>' + L('教学助手') + '</b><small>' + L('Teaching assistant · 按你选的词给建议') + '</small></div><span class="sp"></span>' +
+    '<button class="chat-ic" data-chat="new" title="' + L('新对话') + '">↺</button><button class="chat-ic" data-chat="close" title="' + L('关闭') + '">✕</button></header>' +
+    '<div class="chat-ctx"><div class="seg"><button data-scope="cart">' + L('词汇篮') + ' <b id="chatCartN"></b></button><button data-scope="word">' + L('当前词') + '</button></div><div class="chat-words" id="chatWords"></div></div>' +
     '<div class="chat-log" id="chatLog"></div>' +
     '<div class="chat-chips" id="chatChips"></div>' +
-    '<form class="chat-in" id="chatForm"><textarea id="chatText" rows="2" placeholder="问问怎么教这些词…（中文 / Tiếng Việt / English 都可以）"></textarea>' +
-    '<button type="submit" class="btn" id="chatSend">发送</button></form>';
+    '<form class="chat-in" id="chatForm"><textarea id="chatText" rows="2" placeholder="' + L('问问怎么教这些词…（中文 / Tiếng Việt / English 都可以）') + '"></textarea>' +
+    '<button type="submit" class="btn" id="chatSend">' + L('发送') + '</button></form>';
   document.body.appendChild(panel);
 
   function chatWords() {
@@ -2314,40 +2608,47 @@
     $('chatCartN').textContent = cart.length;
     panel.querySelectorAll('[data-scope]').forEach(function (b) { b.classList.toggle('on', b.dataset.scope === chat.scope); });
     var ws = chatWords();
-    $('chatWords').innerHTML = ws.length ? ws.map(function (w) { return '<span lang="zh">' + esc(w) + '</span>'; }).join('') + (chat.scope === 'cart' ? '<button class="chat-link" data-chat="cart">编辑词汇篮</button>' : '') : '<em>还没有选词：把词加入词汇篮，或打开一个词的页面。</em>';
+    $('chatWords').innerHTML = ws.length ? ws.map(function (w) { return '<span lang="zh">' + esc(w) + '</span>'; }).join('') + (chat.scope === 'cart' ? '<button class="chat-link" data-chat="cart">' + L('编辑词汇篮') + '</button>' : '') : '<em>' + L('还没有选词：把词加入词汇篮，或打开一个词的页面。') + '</em>';
   }
   function chatSystem() {
     var ws = chatWords();
     var info = ws.map(function (w) {
       var r = LIST[IDX[w]], d = WORDS[w], parts = [w + ' ' + r[1] + '（' + (d && d.zh ? d.zh.slice(0, 2).join('；') : r[3]) + ' / ' + (d && d.en ? d.en.slice(0, 2).join('; ') : r[3]) + '）'];
+      /* 网站里已经审核过的资料全部给 AI（教学要点、常见错误带原因），让它以这些为准 */
+      if (d && d.teach && d.teach.length) parts.push('教学要点：' + d.teach.map(function (t) { return t.h + '——' + t.p; }).join('；'));
       if (d && d.bop && d.bop.b) parts.push('网站导入：' + d.bop.b);
-      if (d && d.act && d.act.length) parts.push('网站活动：' + d.act.map(function (a) { return (a.tag ? a.tag + '·' : '') + a.name; }).join('；'));
-      if (d && d.err && d.err[0]) parts.push('常见错误：✗' + d.err[0].x + ' → ✓' + d.err[0].v);
-      if (d && d.use && d.use.length) parts.push('搭配：' + d.use.slice(0, 3).join('；'));
-      synGroupsFor([w]).forEach(function (g) { parts.push('近义辨析（' + g.rows.map(function (x) { return x.w; }).join('/') + '）：' + g.key + (g.errs[0] ? ' 易错：✗' + g.errs[0].x + ' → ✓' + g.errs[0].v : '')); });
-      return '- ' + parts.join(' | ');
-    }).join('\n');
+      if (d && d.act && d.act.length) parts.push('网站活动：' + d.act.map(function (a) { return (a.tag ? a.tag + '·' : '') + a.name + (a.how ? '（' + a.how + '）' : ''); }).join('；'));
+      if (d && d.err && d.err.length) parts.push('常见错误：' + d.err.map(function (e) { return '✗' + e.x + ' → ✓' + e.v + (e.why ? '（' + e.why + '）' : ''); }).join('；'));
+      if (d && d.use && d.use.length) parts.push('搭配：' + d.use.slice(0, 4).join('；'));
+      synGroupsFor([w]).forEach(function (g) { parts.push('近义辨析（' + g.rows.map(function (x) { return x.w; }).join('/') + '）：' + g.key + (g.errs.length ? ' 易错：' + g.errs.map(function (e) { return '✗' + e.x + ' → ✓' + e.v; }).join('；') : '')); });
+      return '### ' + w + '\n' + parts.join('\n');
+    }).join('\n\n');
     return [
       '你是“HSK1 教学参考”网站里的教学助手，帮助中文老师给零基础学生上 HSK 3.0 一级的课。',
       '规则：',
       '1. 用老师提问所用的语言回答（越南语就用越南语，中文就用中文，英文就用英文）。课堂用的中文例句、对话后面附拼音。',
       '2. 建议要具体、能直接用在课堂上：步骤、时间、教具、板书、老师怎么问、学生做什么、怎么检查。',
-      '3. 给学生看的中文例句和对话只用 HSK1 词汇（见下面词表），句子短、简单。',
-      '4. 可以参考网站已有的教学资料（下面每个词后面的导入、活动、常见错误），但不要照抄，要补充新的想法。',
-      '5. 回答简洁，用 Markdown（小标题、列表、粗体）。不要长篇理论。',
-      '6. 与中文教学无关的问题，礼貌地把话题拉回到备课上。',
+      '3. 给学生看的中文例句和对话只用 HSK1 词汇（见下面词表），句子短、简单、自然。不要用词表以外的词（例如用“那儿”，不用“那边”）。',
+      '4. 下面每个词的资料（教学要点、常见错误及原因、导入、活动）是网站审核过的，以它们为准：讲语法点和常见错误时，优先直接使用这些内容，可以换说法，但不要改掉原意。可以补充新的课堂活动和练习，但不要自己编新的“常见错误”。',
+      '5. 讲到多个词时，每个词单独一个小标题，不要把两个词放在同一节里；某个错误属于哪个词、哪类问题（语序、搭配、词义、位置“在/是”、方向“来/去”等）要说准确。',
+      '6. 写完后自己检查：每个 ✗ 句确实是错的，✓ 句确实是对的、自然的；拼音带声调，和词表一致；中文只用 HSK1 词。',
+      '7. 回答简洁，用 Markdown（小标题、列表、粗体）。不要长篇理论。',
+      '8. 与中文教学无关的问题，礼貌地把话题拉回到备课上。',
       '',
       ws.length ? '老师现在要教的词（' + ws.length + ' 个）：\n' + info : '老师还没有选词；可以先请老师说明要教哪些词。',
       '',
-      'HSK1 词表（例句只用这些词）：' + LIST.map(function (r) { return r[0]; }).join('、')
+      'HSK1 词表（词|拼音；例句只用这些词，拼音以此为准）：' + LIST.map(function (r) { return r[0] + '|' + r[1]; }).join('、')
     ].join('\n');
   }
   function md(src) {
-    var lines = esc(src).split('\n'), out = [], list = null, table = null;
+    var lines = esc(src).split('\n'), out = [], list = null, table = null, pre = null;
     function inl(t) { return t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<i>$2</i>'); }
     function close() { if (list) { out.push('</' + list + '>'); list = null; } if (table) { out.push('<table>' + table.join('') + '</table>'); table = null; } }
     lines.forEach(function (l) {
       var m;
+      /* ``` 代码块（板书）：原样显示，去掉空行 */
+      if (/^\s*```/.test(l)) { if (pre) { out.push('<pre class="board">' + pre.join('\n') + '</pre>'); pre = null; } else { close(); pre = []; } return; }
+      if (pre) { if (/\S/.test(l)) pre.push(l); return; }
       if (/^\s*\|.*\|\s*$/.test(l)) {
         if (/^\s*\|[\s:|-]+\|\s*$/.test(l)) return;
         if (!table) { close(); table = []; }
@@ -2361,29 +2662,39 @@
       else if (/^\s*$/.test(l)) close();
       else { close(); out.push('<p>' + inl(l) + '</p>'); }
     });
-    close(); return out.join('');
+    close(); if (pre) out.push('<pre class="board">' + pre.join('\n') + '</pre>'); return out.join('');
   }
   function renderChat() {
     var log = $('chatLog');
     if (!chat.msgs.length) {
-      log.innerHTML = '<div class="chat-hello"><b>你好！我是教学助手。</b><p>先在上面选好要教的词（词汇篮或当前词），再问我怎么教，或点下面的建议。我会参考网站里每个词的导入、活动和易错点。</p>' + (aiKey() ? '' : '<p class="warn">还没有 API key：点 <button class="chat-link" data-chat="ai">AI 设置</button> 粘贴任意一家 AI 的 key 即可。</p>') + '</div>';
+      log.innerHTML = '<div class="chat-hello"><b>' + L('你好！我是教学助手。') + '</b><p>' + L('先在上面选好要教的词（词汇篮或当前词），再问我怎么教，或点下面的建议。我会参考网站里每个词的导入、活动和易错点。') + '</p>' + (aiKey() ? '' : '<p class="warn">' + L('还没有 API key：点 {b} 粘贴硅基流动或 Gemini 的 key 即可。', { b: '<button class="chat-link" data-chat="ai">' + L('AI 设置') + '</button>' }) + '</p>') + '</div>';
     } else {
       log.innerHTML = chat.msgs.map(function (m, i) {
         if (m.role === 'user') return '<div class="msg me">' + esc(m.content).replace(/\n/g, '<br>') + '</div>';
-        return '<div class="msg ai' + (m.err ? ' err' : '') + '">' + (m.content ? md(m.content) : '<span class="dots"><i></i><i></i><i></i></span>') + (m.content && !m.err && !(chat.busy && i === chat.msgs.length - 1) ? '<button class="chat-copy" data-copy="' + i + '">复制</button>' : '') + '</div>';
+        var done = m.content && !m.err && !(chat.busy && i === chat.msgs.length - 1), bad = done ? exampleBad(m.content) : [];
+        return '<div class="msg ai' + (m.err ? ' err' : '') + '">' + (m.content ? md(m.content) : '<span class="dots"><i></i><i></i><i></i></span>') +
+          (bad.length ? '<p class="chat-warn">⚠ ' + L('例句里有 HSK1 以外的字：<b>{c}</b>（给学生用之前请改一下）', { c: esc(bad.join(' ')) }) + '</p>' : '') +
+          (done ? '<button class="chat-copy" data-copy="' + i + '">' + L('复制') + '</button>' : '') + '</div>';
       }).join('');
     }
     $('chatChips').innerHTML = CHAT_CHIPS.map(function (c) { return '<button data-chip>' + esc(c) + '</button>'; }).join('');
-    $('chatSend').textContent = chat.busy ? '停止' : '发送';
+    $('chatSend').textContent = L(chat.busy ? '停止' : '发送');
     $('chatSend').classList.toggle('stop', !!chat.busy);
     log.scrollTop = log.scrollHeight;
+  }
+  /* 找出回答里给学生用的中文例句（引号里的、✓ 后面的），检查有没有 HSK1 以外的字；✗ 错句不查 */
+  function exampleBad(text) {
+    var segs = [], re = /([✗✓×√]?)\s*[“"「『]([^”"」』\n]{2,60})[”"」』]/g, m;
+    while ((m = re.exec(text))) { var before = text.slice(Math.max(0, m.index - 3), m.index + m[1].length); if (!/[✗×]/.test(before)) segs.push(m[2]); }
+    (text.match(/[✓√]\s*([^\s→“"「（(|]{2,40})/g) || []).forEach(function (s) { segs.push(s.replace(/^[✓√]\s*/, '')); });
+    return badChars(segs.join('').replace(/小月|小白/g, ''));
   }
   function saveChat() { store.set('h1ref-chat', chat.msgs.filter(function (m) { return m.content && !m.err; }).slice(-30)); }
   function openChat() { panel.hidden = false; document.body.classList.add('chat-open'); paintChatCtx(); renderChat(); setTimeout(function () { $('chatText').focus(); }, 50); }
   function closeChat() { panel.hidden = true; document.body.classList.remove('chat-open'); }
   async function sendChat(text) {
     text = (text || '').trim(); if (!text || chat.busy) return;
-    if (!aiKey()) { toast('请先在「AI 设置」里粘贴 API key。'); return openAi(); }
+    if (!aiKey()) { toast(L('请先在「AI 设置」里粘贴 API key。')); return openAi(); }
     chat.msgs.push({ role: 'user', content: text });
     var reply = { role: 'assistant', content: '' }; chat.msgs.push(reply);
     var ctl = new AbortController(); chat.busy = ctl; renderChat();
@@ -2392,10 +2703,10 @@
     try {
       var res = await aiText({ system: chatSystem(), messages: history, maxTokens: 3000, signal: ctl.signal, onText: function (d) { reply.content += d; clearTimeout(t); t = setTimeout(renderChat, 40); } });
       if (res && res.text && res.text.length >= reply.content.length) reply.content = res.text;
-      if (!reply.content) { reply.content = ctl.signal.aborted ? '（已停止）' : 'AI 没有返回内容，请再试一次。'; reply.err = !ctl.signal.aborted; }
+      if (!reply.content) { reply.content = L(ctl.signal.aborted ? '（已停止）' : 'AI 没有返回内容，请再试一次。'); reply.err = !ctl.signal.aborted; }
     } catch (e) {
       if (!(e && e.code === 'aborted')) { reply.content = (reply.content ? reply.content + '\n\n' : '') + '⚠ ' + aiError(e); reply.err = true; }
-      else if (!reply.content) reply.content = '（已停止）';
+      else if (!reply.content) reply.content = L('（已停止）');
     }
     chat.busy = null; clearTimeout(t); saveChat(); renderChat();
   }
@@ -2404,7 +2715,7 @@
     var el = e.target.closest('button'); if (!el) return;
     if (el.dataset.scope) { chat.scope = el.dataset.scope; return paintChatCtx(); }
     if (el.hasAttribute('data-chip')) return sendChat(el.textContent);
-    if (el.dataset.copy) { var txt = chat.msgs[+el.dataset.copy].content; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('已复制。'); }, function () { toast('复制失败。'); }); return; }
+    if (el.dataset.copy) { var txt = chat.msgs[+el.dataset.copy].content; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast(L('已复制。')); }, function () { toast(L('复制失败。')); }); return; }
     var a = el.dataset.chat;
     if (a === 'close') return closeChat();
     if (a === 'new') { if (chat.busy) chat.busy.abort(); chat.msgs = []; saveChat(); return renderChat(); }
@@ -2422,5 +2733,5 @@
   $('aiDlg').addEventListener('close', function () { if (!panel.hidden) renderChat(); });
 
   paintCounts();
-  window.H1studio = { open: openStudio, cart: function () { return cart.slice(); }, chat: openChat };
+  window.H1studio = { open: openStudio, cart: function () { return cart.slice(); }, chat: openChat, aiPart: function (k) { return ensureAi(k, true); } };
 })();

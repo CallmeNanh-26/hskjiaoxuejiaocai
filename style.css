@@ -356,3 +356,15 @@ a.rel:hover { border-color: var(--ink); background: var(--card); }
   .bx-r { grid-template-columns: 1fr 36px; }
   .bx-w { grid-column: 1; } .bx-u, .bx-ex { grid-column: 1 / -1; } .bx-r .round { grid-row: 1; grid-column: 2; }
 }
+
+/* 界面语言切换（中 / EN / VI） */
+.lang-sw { flex: none; display: flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); }
+.lang-sw button { height: 32px; min-width: 34px; padding: 0 8px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); letter-spacing: .02em; }
+.lang-sw button:hover { background: var(--paper); }
+.lang-sw button.on { background: var(--ink); color: #fff; }
+.senses .en.en2 { font-size: 13px; color: var(--ink-3); font-style: italic; }
+@media (max-width: 860px) { .lang-sw button { min-width: 28px; padding: 0 6px; } }
+@media (max-width: 780px) { .ui-en .brand-txt, .ui-vi .brand-txt { display: none; } .lang-sw { padding: 2px; } }
+.side-head { gap: 8px; }
+.side-head h2, .seg button { white-space: nowrap; }
+.ui-en .seg button, .ui-vi .seg button { padding: 3px 9px; }

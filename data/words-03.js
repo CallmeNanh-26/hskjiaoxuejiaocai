@@ -162,7 +162,7 @@ Object.assign(H1_WORDS, {
 
 '大': {
   pos: [['形容词', 'adjective']],
-  zh: ['不小；面积、数量、年龄等超过一般。'],
+  zh: ['不小；面积、数量、年龄等超过一般。', '（问年龄）多大：你多大了？'],
   en: ['big; large', 'old (in age): duō dà = how old'],
   syl: [{ py: 'dà', i: 'd', f: 'a', t: 4 }],
   phon: [

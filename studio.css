@@ -266,3 +266,26 @@ body.chat-open .chat-fab, body.st-open .chat-fab { display: none; }
 .sl .slink { display: block; border-radius: 1.6cqw; cursor: pointer; transition: box-shadow .15s; }
 .sl .slink:hover { box-shadow: 0 0 0 .5cqw rgba(255, 196, 70, .9); }
 .sl.mini .slink { pointer-events: none; }
+/* AI 设置：两步 */
+.ai-dlg .fld > span:first-child { display: flex; align-items: center; gap: 6px; }
+.ai-dlg .stp { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--terra); color: #fff; font-size: 12px; }
+.ai-dlg .keyrow { display: flex; gap: 6px; }
+.ai-dlg .keyrow input { flex: 1; min-width: 0; }
+.ai-dlg .eye { width: 40px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 16px; }
+.ai-dlg .getkey { font-size: 12.5px; color: var(--ink-3); margin: -6px 0 12px; }
+.ai-dlg .getkey a { color: var(--terra); }
+.ai-dlg .safe { font-size: 12.5px; color: var(--ink-2); background: var(--paper-2); border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; line-height: 1.55; }
+.ai-dlg .pvs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ai-dlg .pv { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; cursor: pointer; font: inherit; color: var(--ink); }
+.ai-dlg .pv b { font-size: 14.5px; }
+.ai-dlg .pv small { font-size: 11.5px; font-weight: 400; color: var(--ink-3); }
+.ai-dlg .pv.on { border-color: var(--terra); background: var(--terra-soft); box-shadow: 0 0 0 2px var(--terra-soft); }
+.ai-dlg .pv.on b::before { content: '✓ '; color: var(--terra); }
+/* AI 生成页的状态 */
+.aist { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 2px 9px; border-radius: 9px; font-size: 12.5px; }
+.aist.wait { background: var(--paper-2); color: var(--ink-2); }
+.aist.ok { background: var(--ok-soft); color: var(--ok); }
+.aist.no { background: var(--terra-soft); color: var(--terra); }
+.aist .lnk { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.chat-warn { margin: 8px 0 0; padding: 6px 10px; border-radius: 9px; background: var(--terra-soft); color: var(--terra); font-size: 12.5px; }
+.msg pre.board { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background: #2f4a3f; color: #f4f1e6; font-family: var(--kai), serif; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
