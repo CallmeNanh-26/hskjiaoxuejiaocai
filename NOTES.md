@@ -1,9 +1,17 @@
-# NOTES: trạng thái dự án (cập nhật 2026-12-06)
+# NOTES: trạng thái dự án (cập nhật 2026-12-07)
 
 ## Trạng thái hiện tại
 Trang tham khảo cho giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệu, gồm slide (mẫu trẻ em `board`, `pop`, `bubble`), bài tập, AI, trợ lý và 5 game (`games.html`). Giao diện có 3 ngôn ngữ 中/EN/VI. Đã đưa lên Pages (commit 15f6f94): https://callmenanh-26.github.io/hskjiaoxuejiaocai/
 
-## Đã làm trong phiên này (đã push, người dùng đã duyệt)
+## Phiên 2026-12-07: chế độ học viên (CHƯA commit/push, chờ duyệt)
+- Nguồn: file gộp của người dùng `D:\About me\Tai lieu hoc thac\Ki 1\hsk1-student.html` (1,9 MB, nhúng sẵn dữ liệu). Đã tách thành `student.html` + `student.css` + `student.js`, dùng chung `data/`, `img/`, `audio/`, `games.html` (đường dẫn tương đối, không trỏ cứng lên Pages).
+- Học viên: trang chủ, học từ theo 30 bài (nghĩa, ví dụ, nét viết, tự đánh giá 认识/模糊/不会 → lịch ôn), luyện tập 6 dạng, 错词本, game (iframe), 作业, báo cáo. Tiến độ lưu `localStorage h1s-progress-v1`.
+- Sửa lỗi bản gốc: từ 爱 (index 0) không mở được; số thứ tự "第 n / 300" lệch 1; nghe ví dụ / đọc chậm giờ dùng MP3 có sẵn (`audio/`), không có thì giọng Edge Xiaoxiao.
+- `mode.js` (nạp sau `i18n.js` trong index.html): lần đầu mở hiện hộp chọn 教师模式 / 学生模式, nhớ ở `localStorage h1-mode`; đã chọn học viên thì index.html (không có `#/từ`) tự chuyển sang student.html. `?mode=teacher|student` để ép chế độ. Thanh trên có nút 教师 | 学生 và nút 作业码 (tạo mã `bài-số câu-hạn nộp` + link `student.html#/homework/<mã>`, mở link là tự nhận bài).
+- Giao diện học viên chỉ tiếng Trung (+ phụ đề tiếng Anh), chưa có 中/EN/VI. Hộp chọn chế độ và 作业码 có đủ 3 ngôn ngữ.
+- Ảnh duyệt: `_duyet/hv-1..4-*.png`.
+
+## Phiên trước (đã push, người dùng đã duyệt)
 - **i18n**
   - `i18n.js` nạp đầu tiên.
     - `L(zh, vars)` tra bảng `D[zh] = [en, vi]`.
@@ -46,6 +54,7 @@ Trang tham khảo cho giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệ
 - Batch từ 1–5 viết trước khi có quy ước sau. Chỉ dọn lại nếu người dùng muốn.
 
 ## Việc tiếp theo
+0. Người dùng duyệt chế độ học viên (`_duyet/hv-*.png`) → commit + push. (Tuỳ chọn) thêm 中/EN/VI cho trang học viên; dạng 连词成句 hiện hầu như rơi về dạng khác vì ít từ có drill `order`.
 1. Xuất thử một PPTX có hội thoại AI và mở trong PowerPoint để kiểm tra tiếng.
 2. (Nếu người dùng muốn) dịch nội dung dạy sang EN/VI, theo từng đợt.
 3. AI không cần API key: đã có 4 phương án (soạn sẵn nội dung, WebLLM, Pollinations, proxy). Người dùng bảo "từ từ".
@@ -65,6 +74,7 @@ Trang tham khảo cho giáo viên HSK1 (HSK 3.0, 300 từ) đã đủ dữ liệ
 
 ## File quan trọng
 - `index.html`: các script có `?v=` để phá cache. Sửa JS/CSS thì tăng số này.
+- `student.html`, `student.css`, `student.js`: chế độ học viên. `mode.js`: chọn chế độ + 作业码.
 - `i18n.js`: bảng dịch. Thiếu khoá thì `console.warn` trên localhost.
 - `app.js` (CRLF): trang từ, tìm kiếm, `speak`, `pickVoice`.
 - `studio.js`: giỏ từ, slide/PPTX, bài tập, AI (`SYSTEM`, `AI_PART`, `normalize`, `balance`), TTS.
