@@ -369,7 +369,7 @@ a.rel:hover { border-color: var(--ink); background: var(--card); }
 .side-head h2, .seg button { white-space: nowrap; }
 .ui-en .seg button, .ui-vi .seg button { padding: 3px 9px; }
 
-/* 模式切换：教师 | 学生（index.html 由 mode.js 插入，student.html 写在顶栏里） */
+/* 模式切换：教师 | 学生（teacher.html 由 mode.js 插入，student.html 写在顶栏里） */
 .mode-sw { flex: none; display: flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); }
 .mode-sw a { height: 32px; padding: 0 11px; border-radius: 9px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--ink-2); text-decoration: none; cursor: pointer; white-space: nowrap; }
 .mode-sw a:hover { background: var(--paper); }
@@ -380,20 +380,11 @@ a.rel:hover { border-color: var(--ink); background: var(--card); }
 @media (max-width: 1100px) { .hw-btn span { display: none; } .hw-btn { width: 38px; padding: 0; justify-content: center; } }
 @media (max-width: 520px) { .hw-btn { display: none; } }
 
-/* 选择模式 / 作业码 弹窗 */
+/* 作业码 弹窗 */
 .mode-ov { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(31,58,52,.42); backdrop-filter: blur(4px); }
 .mode-box { width: min(680px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--card); border-radius: var(--r); padding: 28px; box-shadow: 0 30px 80px -30px rgba(31,58,52,.6); }
 .mode-box h2 { font-size: 24px; }
 .mode-box > p { color: var(--ink-2); margin: 6px 0 20px; }
-.mode-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.mode-card { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 20px; border-radius: 18px; background: var(--paper); border: 2px solid transparent; transition: border-color .15s, transform .15s; }
-.mode-card:hover, .mode-card:focus-visible { border-color: var(--ink); transform: translateY(-2px); outline: none; }
-.mode-card.stu:hover, .mode-card.stu:focus-visible { border-color: var(--terra); }
-.mode-card .mc-seal { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 10px; background: var(--ink); color: #fff; font-family: var(--kai); font-size: 27px; }
-.mode-card.stu .mc-seal { background: var(--terra); }
-.mode-card b { font-family: var(--serif); font-size: 19px; }
-.mode-card small { color: var(--ink-3); font-size: 12px; letter-spacing: .04em; }
-.mode-card .mc-d { margin-top: 8px; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
 .hw-form { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
 .hw-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); font-weight: 600; }
 .hw-form select, .hw-form input { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
@@ -403,4 +394,4 @@ a.rel:hover { border-color: var(--ink); background: var(--card); }
 .hw-copy, .hw-close { height: 34px; padding: 0 12px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .hw-close { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 .hw-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
-@media (max-width: 560px) { .mode-cards { grid-template-columns: 1fr; } .mode-box { padding: 20px; } .hw-out { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .mode-box { padding: 20px; } .hw-out { grid-template-columns: 1fr; } }

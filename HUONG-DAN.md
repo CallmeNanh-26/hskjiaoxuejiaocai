@@ -1,14 +1,15 @@
 # HSK1 教学参考 — hệ thống tham khảo cho giáo viên
 
 ## Mở trang
-- Cách nhanh: bấm đúp `index.html` (chạy được không cần mạng; chỉ phông chữ đẹp cần mạng).
+- `index.html` là trang chọn chế độ (1 học viên → `student.html`, 2 giáo viên → `teacher.html`).
+- Cách nhanh: bấm đúp `teacher.html` (chạy được không cần mạng; chỉ phông chữ đẹp cần mạng).
 - Hoặc chạy `node hsk1-giaovien/tools/serve.js` rồi mở http://localhost:8770
 
 Phát âm dùng giọng đọc tiếng Trung của trình duyệt (Chrome / Edge). Nếu máy báo chưa có giọng tiếng Trung, hãy dùng Edge hoặc cài thêm giọng "中文（简体）" trong cài đặt Windows.
 
 ## Cấu trúc
 - `data/list.js` — 300 từ HSK1 (HSK 3.0, đề cương 2025): từ, pinyin, từ loại, nghĩa tiếng Anh ngắn. Dùng cho tìm kiếm và danh sách.
-- `data/words-01.js` — nội dung chi tiết đợt 1 (10 từ). Mỗi đợt sau thêm một file `words-02.js`… và khai báo trong `index.html`.
+- `data/words-01.js` — nội dung chi tiết đợt 1 (10 từ). Mỗi đợt sau thêm một file `words-02.js`… và khai báo trong `teacher.html` và `student.html`.
 - `data/strokes.js` — dữ liệu nét chữ (Make Me a Hanzi, giấy phép Arphic).
 - `img/` — ảnh minh hoạ từ Wikimedia Commons; tác giả và giấy phép ghi ngay dưới mỗi ảnh.
 

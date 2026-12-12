@@ -2,94 +2,89 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://api.siliconflow.cn https://generativelanguage.googleapis.com; form-action 'self'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HSK1 教学参考 · Teacher's Reference</title>
+<title>HSK1 · 选择模式</title>
+<script>
+  /* 旧链接兼容：以前教师端就是 index.html。带 #/词 或 ?lang= / ?mode= 的旧链接直接转到对应页面 */
+  (function () {
+    var s = location.search, h = location.hash;
+    if (/[?&]mode=student\b/.test(s)) return location.replace('student.html' + h);
+    if (/[?&](mode=teacher|lang=)/.test(s) || h.replace(/^#\/?/, '')) location.replace('teacher.html' + s.replace(/([?&])mode=teacher&?/, '$1').replace(/[?&]$/, '') + h);
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Noto+Serif:wght@400;500&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261207a">
-<link rel="stylesheet" href="studio.css?v=20261206k">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;500&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f3ecdd; --card: #fffdf8; --ink: #1f3a34; --ink-2: #55675f; --ink-3: #8a968e;
+  --sage-soft: #dde8db; --mist: #d3dfe4; --terra: #d4522a; --terra-soft: #fbe6dc; --line: #e4d9c3;
+  --serif: "Noto Serif", "Cambria", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --sans: "Segoe UI", "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --kai: "KaiTi", "STKaiti", "Kaiti SC", "BiauKai", "Noto Serif SC", serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 32px 16px; color: var(--ink); font-family: var(--sans); line-height: 1.6;
+  background:
+    radial-gradient(900px 500px at 105% -10%, var(--mist) 0, transparent 60%),
+    radial-gradient(700px 420px at -10% 110%, var(--sage-soft) 0, transparent 60%),
+    var(--paper);
+}
+.wrap { width: min(860px, 100%); }
+.brand { display: flex; align-items: center; gap: 12px; justify-content: center; margin-bottom: 18px; }
+.seal { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--terra); color: #fff; font-family: var(--kai); font-size: 26px; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--terra); }
+.brand b { font-family: var(--serif); font-size: 19px; display: block; line-height: 1.2; }
+.brand small { color: var(--ink-3); font-size: 12px; letter-spacing: .03em; }
+h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(26px, 4vw, 34px); text-align: center; margin: 0; }
+.sub { text-align: center; color: var(--ink-2); margin: 6px 0 28px; font-size: 14.5px; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.card {
+  position: relative; display: flex; flex-direction: column; gap: 4px; padding: 28px 26px 24px; border-radius: 24px;
+  background: var(--card); color: inherit; text-decoration: none; border: 2px solid transparent;
+  box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 14px 40px -22px rgba(31,58,52,.45);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.card:hover, .card:focus-visible { transform: translateY(-3px); border-color: var(--terra); outline: none; box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 22px 50px -24px rgba(31,58,52,.55); }
+.card.t:hover, .card.t:focus-visible { border-color: var(--ink); }
+.num { position: absolute; top: 20px; right: 22px; font-family: var(--serif); font-size: 40px; line-height: 1; color: var(--line); font-weight: 600; }
+.ic { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; margin-bottom: 14px; background: var(--terra); color: #fff; font-family: var(--kai); font-size: 34px; }
+.card.t .ic { background: var(--ink); }
+.card b { font-family: var(--serif); font-size: 23px; font-weight: 600; }
+.card .tr { color: var(--ink-3); font-size: 13px; }
+.card p { margin: 12px 0 18px; color: var(--ink-2); font-size: 14.5px; }
+.go { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 12px; background: var(--terra); color: #fff; font-weight: 600; font-size: 14.5px; }
+.card.t .go { background: var(--ink); }
+.foot { text-align: center; color: var(--ink-3); font-size: 12.5px; margin-top: 26px; }
+@media (max-width: 640px) { .cards { grid-template-columns: 1fr; } .card { padding: 24px 20px 20px; } }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+</style>
 </head>
 <body>
-
-<header class="top">
-  <button class="icon-btn menu-btn" id="menuBtn" aria-label="词表" data-l-aria>
-    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h11M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-  </button>
-  <a class="brand" href="#/">
-    <span class="seal">教</span>
-    <span class="brand-txt"><b data-l>HSK1 教学参考</b><small data-l>HSK 3.0 · Level 1 · Teacher's Reference</small></span>
-  </a>
-  <div class="search" id="searchBox">
-    <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" fill="none"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="搜索：汉字 / pinyin / English　例：包子、baozi、cup" aria-label="搜索词汇" data-l-ph data-l-aria>
-    <kbd>/</kbd>
-    <div class="results" id="results" hidden></div>
+<main class="wrap">
+  <div class="brand"><span class="seal">汉</span><span><b>HSK1 · 300 词</b><small>HSK 3.0 · Level 1</small></span></div>
+  <h1>请选择模式</h1>
+  <p class="sub">Choose a mode · Chọn chế độ</p>
+  <div class="cards">
+    <a class="card s" href="student.html">
+      <span class="num">1</span>
+      <span class="ic">学</span>
+      <b>学生模式</b>
+      <span class="tr">Student mode · Chế độ học viên</span>
+      <p>按课学 300 个词、分层练习、错词本、做作业、看学习报告。<br>Learn the words, practise, do homework.</p>
+      <span class="go">进入学生模式 →</span>
+    </a>
+    <a class="card t" href="teacher.html">
+      <span class="num">2</span>
+      <span class="ic">教</span>
+      <b>教师模式</b>
+      <span class="tr">Teacher mode · Chế độ giáo viên</span>
+      <p>查词备课、做课件和练习、AI 教学助手、课堂游戏、给学生布置作业。<br>Prepare lessons, slides, exercises and games.</p>
+      <span class="go">进入教师模式 →</span>
+    </a>
   </div>
-  <div class="progress" id="progress"></div>
-</header>
-
-<div class="shell">
-  <aside class="side" id="side">
-    <div class="side-head">
-      <h2 data-l>词汇表</h2>
-      <div class="seg" id="listFilter">
-        <button data-f="all" class="on" data-l>全部</button>
-        <button data-f="done" data-l>已完成</button>
-      </div>
-    </div>
-    <nav class="wordlist" id="wordlist"></nav>
-  </aside>
-  <div class="scrim" id="scrim"></div>
-
-  <main id="main" tabindex="-1"></main>
-</div>
-
-<div class="toast" id="toast" hidden></div>
-
-<script src="i18n.js?v=20261206c"></script>
-<script src="mode.js?v=20261207a"></script>
-<script src="vendor/hanzi-writer.min.js"></script>
-<script src="data/strokes.js"></script>
-<script src="data/list.js"></script>
-<script src="data/words-01.js"></script>
-<script src="data/words-02.js"></script>
-<script src="data/words-03.js"></script>
-<script src="data/words-04.js"></script>
-<script src="data/words-05.js"></script>
-<script src="data/words-06.js"></script>
-<script src="data/words-07.js"></script>
-<script src="data/words-08.js"></script>
-<script src="data/words-09.js"></script>
-<script src="data/words-10.js"></script>
-<script src="data/words-11.js"></script>
-<script src="data/words-12.js"></script>
-<script src="data/words-13.js"></script>
-<script src="data/words-14.js"></script>
-<script src="data/words-15.js"></script>
-<script src="data/words-16.js"></script>
-<script src="data/words-17.js"></script>
-<script src="data/words-18.js"></script>
-<script src="data/words-19.js"></script>
-<script src="data/words-20.js"></script>
-<script src="data/words-21.js"></script>
-<script src="data/words-22.js"></script>
-<script src="data/words-23.js"></script>
-<script src="data/words-24.js"></script>
-<script src="data/words-25.js"></script>
-<script src="data/words-26.js"></script>
-<script src="data/words-27.js"></script>
-<script src="data/words-28.js"></script>
-<script src="data/words-29.js"></script>
-<script src="data/words-30.js"></script>
-<script src="data/syn-deep.js?v=20261206b"></script>
-<script src="data/audio.js?v=20261206d"></script>
-<script src="data/syl.js?v=20261206d"></script>
-<script src="data/vi.js?v=20261206a"></script>
-<script src="vendor/pptxgen.bundle.js?v=20261206b"></script>
-<script src="vendor/gifenc.js?v=20261206b"></script>
-<script src="studio.js?v=20261206r"></script>
-<script src="app.js?v=20261206i"></script>
+  <p class="foot">进入以后，也可以在右上角「教师 | 学生」随时切换。</p>
+</main>
 </body>
 </html>

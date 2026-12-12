@@ -1,8 +1,5 @@
-/* 选择模式：教师模式（index.html）/ 学生模式（student.html）。
-   - 第一次打开（没有记住的模式）时弹出选择框；选择记在 localStorage h1-mode。
-   - 记住的是学生模式、链接里又没有指定某个词（#/词）时，直接转到学生端。
-   - ?mode=teacher / ?mode=student 可以强制指定（发链接给别人时用）。
-   - 顶栏加「教师 | 学生」切换，以及给学生的「作业码」生成器。
+/* 教师端（teacher.html）顶栏：「教师 | 学生」切换，以及给学生的「作业码」生成器。
+   选择模式的首页是 index.html（每次打开网站都先问：学生模式 / 教师模式）。
    放在 i18n.js 后面加载。 */
 (function () {
   'use strict';
@@ -31,16 +28,7 @@
     '关闭': ['Close', 'Đóng']
   });
 
-  var KEY = 'h1-mode';
-  function get() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
-  function set(m) { try { localStorage.setItem(KEY, m); } catch (e) {} }
-  var q = /[?&]mode=(teacher|student)\b/.exec(location.search);
-  if (q) set(q[1]);
-  var mode = get();
-  if (mode === 'student' && !q && !location.hash.replace(/^#\/?/, '')) { location.replace('student.html'); return; }
-
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function goStudent() { set('student'); location.href = 'student.html'; }
 
   /* ---------- 顶栏：教师 | 学生 + 作业码 ---------- */
   function mountSwitch() {
@@ -52,27 +40,8 @@
     var box = document.createElement('div');
     box.className = 'mode-sw'; box.id = 'modeSw'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', L('切换模式'));
     box.innerHTML = '<a class="on" aria-current="page" title="' + esc(L('教师模式')) + '">' + esc(L('教师')) + '</a><a href="student.html" data-go="student" title="' + esc(L('学生模式')) + '">' + esc(L('学生')) + '</a>';
-    box.addEventListener('click', function (e) { if (e.target.closest('[data-go="student"]')) { e.preventDefault(); goStudent(); } });
     var lang = document.getElementById('langSw');
     top.insertBefore(hw, lang); top.insertBefore(box, lang);
-  }
-
-  /* ---------- 第一次打开：选择模式 ---------- */
-  function chooser() {
-    var ov = document.createElement('div');
-    ov.className = 'mode-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'modeTitle');
-    ov.innerHTML = '<div class="mode-box"><h2 id="modeTitle">' + esc(L('选择模式')) + '</h2><p>' + esc(L('这个网站有两种用法，选一个开始。以后可以在右上角随时切换。')) + '</p>' +
-      '<div class="mode-cards">' +
-      '<button type="button" class="mode-card" data-m="teacher"><span class="mc-seal">教</span><b>' + esc(L('教师模式')) + '</b><small>Teacher</small><span class="mc-d">' + esc(L('查词备课、做课件和练习、AI 教学助手、课堂游戏。')) + '</span></button>' +
-      '<button type="button" class="mode-card stu" data-m="student"><span class="mc-seal">学</span><b>' + esc(L('学生模式')) + '</b><small>Student</small><span class="mc-d">' + esc(L('按课学 300 个词、分层练习、错词本、作业、学习报告。')) + '</span></button>' +
-      '</div></div>';
-    ov.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-m]'); if (!b) return;
-      if (b.dataset.m === 'student') return goStudent();
-      set('teacher'); ov.remove();
-    });
-    document.body.appendChild(ov);
-    var first = ov.querySelector('.mode-card'); if (first) first.focus();
   }
 
   /* ---------- 作业码生成器：课号-题数-截止日期 ---------- */
@@ -120,7 +89,6 @@
 
   function start() {
     mountSwitch();
-    if (!mode) chooser();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

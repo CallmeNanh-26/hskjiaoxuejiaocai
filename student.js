@@ -835,7 +835,6 @@
   });
   window.addEventListener('hashchange', render);
 
-  try { localStorage.setItem('h1-mode', 'student'); } catch (e) {}
   render();
 })();
 

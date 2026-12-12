@@ -1,13 +1,19 @@
-# NOTES: trạng thái dự án (cập nhật 2026-12-07)
+# NOTES: trạng thái dự án (cập nhật 2026-12-12)
 
 ## Trạng thái hiện tại
-Trang HSK1 (HSK 3.0, 300 từ) có hai chế độ: **giáo viên** (index.html: tra từ, slide/PPTX, bài tập, AI, trợ lý, 5 game, giao diện 中/EN/VI) và **học viên** (student.html). Đã lên Pages (commit 131c7ed): https://callmenanh-26.github.io/hskjiaoxuejiaocai/
+Trang HSK1 (HSK 3.0, 300 từ). `index.html` là trang chọn chế độ, lần nào mở cũng hỏi: 1 学生模式 → `student.html`, 2 教师模式 → `teacher.html`. Hai chế độ: **giáo viên** (teacher.html: tra từ, slide/PPTX, bài tập, AI, trợ lý, 5 game, giao diện 中/EN/VI) và **học viên** (student.html). Đã lên Pages (commit 131c7ed): https://callmenanh-26.github.io/hskjiaoxuejiaocai/
 
-## Đã làm trong phiên 2026-12-07 (đã duyệt, đã push)
+## Phiên 2026-12-12 (đã duyệt, đã push)
+- `index.html` cũ đổi tên thành `teacher.html` (git mv). `index.html` mới là trang chọn chế độ (2 thẻ là link thật, bấm là sang thẳng trang đó). Không còn nhớ chế độ (`h1-mode` bỏ), không tự chuyển.
+- Link cũ vẫn chạy: `index.html#/từ` và `?lang=` / `?mode=teacher` → teacher.html; `?mode=student` → student.html.
+- `mode.js` chỉ còn nút 教师|学生 + 作业码. Nút 教师 trên trang học viên → teacher.html.
+- Đã kiểm tra trên localhost: 2 thẻ, 4 kiểu link cũ, nút chuyển 2 chiều, không lỗi console, màn 375px vừa khung. Ảnh duyệt: `_duyet/cd-1-*.png`, `_duyet/cd-3-*.png`.
+
+## Phiên 2026-12-07 (đã duyệt, đã push)
 - Tách file gộp của người dùng (`D:\About me\Tai lieu hoc thac\Ki 1\hsk1-student.html`) thành `student.html/css/js`, dùng chung `data/`, `img/`, `audio/`, `games.html` (đường dẫn tương đối).
 - Học viên: học từ theo 30 bài, tự đánh giá 认识/模糊/不会 → lịch ôn, luyện tập 6 dạng, 错词本, game (iframe), 作业, báo cáo. Tiến độ ở `localStorage h1s-progress-v1`.
 - Sửa lỗi bản gốc: từ 爱 không mở được; "第 n / 300" lệch 1; ví dụ / đọc chậm dùng MP3 có sẵn, thiếu thì giọng Edge Xiaoxiao.
-- `mode.js`: lần đầu mở hiện hộp chọn 教师模式/学生模式 (nhớ ở `h1-mode`); nút 教师|学生 trên thanh trên; nút 作业码 tạo mã `bài-số câu-hạn` và link `student.html#/homework/<mã>` (mở là tự nhận bài).
+- `mode.js`: nút 教师|学生 trên thanh trên; nút 作业码 tạo mã `bài-số câu-hạn` và link `student.html#/homework/<mã>` (mở là tự nhận bài).
 - Đã kiểm tra trong trình duyệt (localhost): chọn chế độ, trang từ, ảnh, MP3 ví dụ, link bài tập, game, một lượt luyện tập 10 câu, hộp 作业码. Pages trả 200 cho student.html. Chưa mở bản trên Pages bằng trình duyệt.
 
 ## Quyết định đã chốt
@@ -36,15 +42,15 @@ Trang HSK1 (HSK 3.0, 300 từ) có hai chế độ: **giáo viên** (index.html:
 5. (Tuỳ chọn) game: 幸运转盘, 随机点名, mã QR.
 
 ## Lệnh
-- Xem trước: launch config `hsk1-giaovien` (`node tools/serve.js`, cổng 8770). Trang học viên: `/student.html`.
+- Xem trước: launch config `hsk1-giaovien` (`node tools/serve.js`, cổng 8770). `/` chọn chế độ, `/teacher.html`, `/student.html`.
 - Tạo âm thanh: `node tools/gen-audio.mjs <site>` (cần `msedge-tts@2.1.1`).
 - Commit: `git -c user.name="CallmeNanh-26" -c user.email="314673640+CallmeNanh-26@users.noreply.github.com" commit`, rồi push `main`; Pages build lại sau ~1 phút.
-- Ảnh duyệt: headless Chrome `--headless=new --user-data-dir=<thư mục tạm> --window-size=1400,900 --virtual-time-budget=6000 --screenshot=_duyet/x.png <url>` (profile mới nên hộp chọn chế độ sẽ hiện; thêm `?mode=teacher` để bỏ qua).
-- Sau khi test trong pane: xoá `h1s-progress-v1`, `h1-mode`; trả `h1ref-lang` về như cũ.
+- Ảnh duyệt: headless Chrome `--headless=new --user-data-dir=<thư mục tạm> --window-size=1400,900 --virtual-time-budget=6000 --screenshot=_duyet/x.png <url>` (headless ép bề ngang tối thiểu ~500px: ảnh 390px bị cắt sai, kiểm tra màn hẹp bằng pane `resize_window` mobile).
+- Sau khi test trong pane: xoá `h1s-progress-v1`; trả `h1ref-lang` về như cũ (`?lang=` sẽ ghi đè nó).
 
 ## File quan trọng
-- `index.html` (giáo viên) / `student.html` (học viên): script có `?v=` phá cache, sửa JS/CSS thì tăng số.
-- `mode.js`: chọn chế độ, nút 教师|学生, 作业码. `i18n.js`: bảng dịch UI giáo viên.
+- `index.html` (chọn chế độ, CSS nội tuyến) / `teacher.html` (giáo viên) / `student.html` (học viên): script có `?v=` phá cache, sửa JS/CSS thì tăng số.
+- `mode.js`: nút 教师|学生, 作业码. `i18n.js`: bảng dịch UI giáo viên.
 - `student.js`, `student.css`: toàn bộ trang học viên.
 - `app.js` (CRLF): trang từ giáo viên, tìm kiếm, `speak`. `studio.js`: giỏ từ, slide/PPTX, bài tập, AI, TTS.
 - `games.html/js/css`: 5 game, nhận `?g=<game>&w=<từ,từ>`.
